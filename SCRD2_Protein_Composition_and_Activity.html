@@ -1,0 +1,4177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Synthetic Cell Reporting Datasheet 2 - Protein composition and activity</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
+<style>
+:root{
+  --paper:#F4F6F3; --card:#FBFCFA; --ink:#13232B; --soft:#5A6B70; --rule:#D6DDD8;
+  --teal:#0F6E62; --violet:#5E51A0; --amber:#A0551D; --gold:#FFFAE8;
+  --mono:'IBM Plex Mono',ui-monospace,Menlo,monospace;
+  --sans:'IBM Plex Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.45}
+.wrap{max-width:1180px;margin:0 auto;padding:44px 20px 140px}
+code{font-family:var(--mono);font-size:.9em;background:#E7EBE6;padding:1px 4px}
+
+/* ---------------------------------------------------------------- masthead */
+header{padding-bottom:2px;border-bottom:1px solid var(--rule);margin-bottom:4px}
+.series{font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;
+  color:var(--soft);margin:0}
+h1{font-family:var(--mono);font-weight:600;font-size:23px;letter-spacing:-.02em;margin:7px 0 8px;line-height:1.3}
+.sheetname{font-family:var(--mono);font-size:13px;color:var(--soft);margin:0 0 4px;letter-spacing:.04em}
+.lede{color:var(--soft);margin:0 0 14px;max-width:82ch;font-size:14px}
+.flow{margin:0 0 14px;font-size:13px;color:var(--soft)}
+.flow b{color:var(--teal);font-family:var(--mono);font-size:12.5px;font-weight:500}
+.sheetnav{display:flex;gap:8px 18px;flex-wrap:wrap;margin:0 0 16px;padding:0;list-style:none;
+  font-family:var(--mono);font-size:11.5px;color:var(--soft)}
+.sheetnav li{white-space:nowrap}
+.sheetnav li.here{color:var(--teal);font-weight:600}
+
+/* ------------------------------------------------------------------- cards */
+.card{background:var(--card);border:1px solid var(--rule);border-top:3px solid var(--teal);
+  margin:28px 0 0;border-radius:0;padding:0}
+.card.pad{padding:16px 20px 20px}
+.card.m{border-top-color:var(--violet)}
+.card>h2{font-family:var(--mono);font-size:13px;letter-spacing:.08em;text-transform:uppercase;
+  margin:0;font-weight:600;padding:16px 20px 4px;display:flex;justify-content:space-between;
+  align-items:baseline;gap:12px;flex-wrap:wrap}
+.card.pad>h2{padding:0}
+.card .sub{font-family:var(--sans);font-size:13px;color:var(--soft);text-transform:none;
+  letter-spacing:0;font-weight:400}
+.card>.cardnote{color:var(--soft);font-size:13px;margin:7px 20px 0;max-width:85ch}
+.card.pad>.cardnote{margin:7px 0 0}
+.body{padding:8px 20px 20px}
+
+/* ------------------------------------------------------------------ fields */
+.grid,.row{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));
+  gap:14px 18px;align-items:start}
+.row{margin-top:2px}
+.groupbar,.section{font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--soft);font-weight:400;border-bottom:1px solid var(--rule);
+  padding:16px 0 5px;margin:6px 0 2px;grid-column:1/-1}
+.groupbar[hidden]{display:none}
+.secnote{font-family:var(--sans);font-size:12.5px;letter-spacing:0;text-transform:none;
+  color:var(--soft);margin:6px 0 0;max-width:85ch}
+.f{display:block;position:relative;margin-top:0;min-width:0}
+.f[hidden]{display:none}
+.f.wide,.grid>.f.full{grid-column:1/-1}
+.f.w2{grid-column:span 2}
+@media(max-width:1000px){.f.w2{grid-column:1/-1}}
+.pairbox{grid-column:span 2;display:grid;grid-template-columns:1fr 1fr;gap:14px 9px;align-items:start}
+.pairbox[hidden]{display:none}
+@media(max-width:719px){.pairbox{grid-column:span 1;grid-template-columns:1fr}}
+label,.lbl{font-family:var(--mono);font-size:11.5px;font-weight:400;display:flex;gap:5px;
+  align-items:center;flex-wrap:wrap;margin-bottom:4px;min-width:0}
+.req{font-family:var(--sans);font-size:9.5px;letter-spacing:.04em;text-transform:uppercase;
+  padding:1px 5px;font-weight:400;border-radius:0}
+.req.R{background:#C6DBEF;color:#13232B}
+.req.C{background:#EDF3F9;color:#3B4A50}
+input,select,textarea{width:100%;padding:8px 10px;border:1px solid var(--rule);background:#fff;
+  font-family:var(--sans);font-size:14px;border-radius:0;color:var(--ink)}
+select{height:36px}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--teal);outline-offset:1px}
+textarea{min-height:52px;resize:vertical}
+input[type=date]{font-family:var(--mono);font-size:13.5px;padding:7px 10px}
+::placeholder{color:#BFC9C2;opacity:1}
+select.empty{color:#BFC9C2}
+input:disabled,select:disabled,textarea:disabled{background:#EFF1EE;color:#93A099}
+:disabled::placeholder{color:#D3DAD5}
+.help{font-size:12px;color:var(--soft);margin:4px 0 0;max-width:80ch}
+.specify{margin-top:6px;border-left:3px solid var(--violet)}
+.withprefix{display:flex;align-items:stretch}
+.withprefix .pfx{font-family:var(--mono);font-size:13.5px;display:flex;align-items:center;
+  padding:0 9px;border:1px solid var(--rule);border-right:0;background:#EDF1EC;color:var(--soft);
+  white-space:nowrap}
+.withprefix input{border-left:0}
+.withbtn{display:flex;gap:6px}
+.withbtn input{flex:1}
+.withbtn button{white-space:nowrap}
+.withprefix{display:flex;align-items:stretch}
+.withprefix .pfx{font-family:var(--mono);font-size:13.5px;display:flex;align-items:center;
+  padding:0 9px;border:1px solid var(--rule);border-right:0;background:#EDF1EC;color:var(--soft);
+  white-space:nowrap}
+.withprefix input{border-left:0}
+
+/* ------------------------------------------------------- sequence boxes */
+.seqbox{font-family:var(--mono);font-size:12px;line-height:1.5;min-height:96px;word-break:break-all}
+.seqbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:6px}
+.seqbar input[type=file]{width:auto;border:0;background:transparent;padding:0;font-size:12px}
+.seqhint{font-family:var(--mono);font-size:11px;color:var(--soft)}
+.seqnote{margin-top:9px}
+.seqnote:empty{display:none}
+.seqhead{font-family:var(--sans);font-size:12px;color:var(--soft);margin:0 0 6px;max-width:80ch}
+.seqnote ul{margin:0;padding:0;list-style:none;border:1px solid var(--rule);background:#fff}
+.seqnote li{padding:6px 10px;border-bottom:1px solid #EDF0EC;font-size:12.5px;
+  display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.seqnote li:last-child{border-bottom:0}
+.seqnote li b{font-family:var(--mono);font-size:10.5px;letter-spacing:.04em;color:var(--teal);
+  flex:none;min-width:136px;font-weight:500}
+.seqnote li span{min-width:0;overflow-wrap:anywhere}
+.seqnote li.seqwarn b{color:var(--amber)}
+.seqnote .useit{margin-left:auto;padding:3px 9px;font-size:10.5px;flex:none}
+.doinote{font-size:12px;color:var(--teal);margin:6px 0 0;line-height:1.4}
+.doinote.err{color:var(--amber)}
+.inherit-note{font-family:var(--mono);font-size:10.5px;color:var(--soft);margin:4px 0 0;line-height:1.35}
+.inherit-note[hidden]{display:none}
+.filled{background:var(--gold)!important}
+.derived{background:#EFF1EE;color:#46565C}
+
+/* ----------------------------------------------------------------- buttons */
+button{font-family:var(--mono);font-size:12px;font-weight:500;padding:7px 12px;background:transparent;
+  border:1px solid var(--rule);color:var(--ink);cursor:pointer;border-radius:0;white-space:nowrap}
+button:hover{background:#EDF1EC;border-color:var(--ink)}
+button:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+button.ghost{background:transparent;color:var(--ink);border-color:var(--rule);padding:6px 11px;font-size:11px}
+button.ghost:hover{background:#EDF1EC;border-color:var(--ink)}
+button.primary{background:var(--ink);border-color:var(--ink);color:#fff;font-size:13px;padding:9px 15px}
+button.primary:hover{background:#000}
+button.del,button.warn{border-color:var(--rule);color:var(--amber)}
+button.del:hover,button.warn:hover{background:#FFF6EE;border-color:var(--amber)}
+button.go{background:var(--teal);border-color:var(--teal);color:#fff;font-size:14px;padding:11px 20px}
+button.go:hover{background:#0B564D}
+.addrow{margin-top:10px;display:flex;gap:8px;flex-wrap:wrap}
+.addrow button{padding:10px 16px;font-size:13px}
+
+/* ------------------------------------------------------------- definitions */
+.qmark{all:unset;display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;
+  border:1px solid var(--rule);border-radius:50%;font-family:var(--sans);font-size:9.5px;font-weight:600;
+  color:var(--soft);cursor:help;flex:none;line-height:1;background:#fff;vertical-align:middle}
+.qmark:hover,.qmark:focus-visible{background:var(--ink);color:#fff;border-color:var(--ink)}
+.qmark:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.qmark-inline{display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;
+  border:1px solid var(--rule);border-radius:50%;font-size:9.5px;font-weight:600;background:#fff}
+#tip{position:fixed;z-index:400;max-width:340px;background:var(--ink);color:#EDF1EC;font-size:13px;
+  line-height:1.45;padding:11px 13px;box-shadow:0 6px 22px rgba(19,35,43,.28);pointer-events:none;
+  opacity:0;visibility:hidden;transition:opacity .12s;left:0;top:0}
+#tip.on{opacity:1;visibility:visible}
+#tip b{display:block;color:#fff;font-family:var(--mono);font-size:11.5px;letter-spacing:.04em;margin-bottom:5px}
+#tip .tipref{display:block;margin-top:9px;padding-top:8px;border-top:1px solid #35474F;
+  font-size:12px;color:#AFC0C5;font-style:italic}
+@media(prefers-reduced-motion:reduce){#tip{transition:none}}
+
+/* -------------------------------------------------------- custom drop-down */
+.combo{position:relative}
+.combo-btn{all:unset;display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;
+  font-family:var(--sans);font-size:14px;padding:8px 10px;border:1px solid var(--rule);background:#fff;
+  color:var(--ink);cursor:pointer;box-sizing:border-box}
+.combo-btn:hover{background:#fff;border-color:var(--ink);color:var(--ink)}
+.combo-btn:focus-visible,.combo-btn[aria-expanded=true]{outline:2px solid var(--teal);outline-offset:1px}
+.combo-btn.empty .combo-val{color:#BFC9C2}
+.combo-btn.off,.combo-btn.off:hover{background:#EFF1EE;color:#93A099;cursor:default;border-color:var(--rule)}
+.combo-val{white-space:normal;overflow-wrap:break-word;line-height:1.3}
+.caret{font-size:10px;color:var(--soft);flex:none}
+.combo-pop{position:absolute;z-index:120;left:0;right:0;top:calc(100% + 2px);background:#fff;
+  border:1px solid var(--ink);max-height:300px;overflow:auto;box-shadow:0 8px 24px rgba(19,35,43,.16)}
+.combo-pop[hidden]{display:none}
+.opt{all:unset;display:flex;flex-direction:column;gap:3px;align-items:flex-start;width:100%;
+  padding:8px 11px;cursor:pointer;box-sizing:border-box;border-bottom:1px solid #EDF0EC}
+.opt:last-child{border-bottom:0}
+.opt-name{font-family:var(--mono);font-size:13px;line-height:1.3}
+.opt-desc{font-size:12.5px;color:var(--soft);line-height:1.35;max-width:52ch}
+.opt.on,.opt:hover{background:#EDF1EC}
+.opt.sel .opt-name{font-weight:600;color:var(--teal)}
+.opt.oddball .opt-name{color:var(--amber)}
+.pop-foot{all:unset;display:block;width:100%;box-sizing:border-box;padding:7px 11px;cursor:pointer;
+  font-family:var(--mono);font-size:11px;color:var(--teal);background:#F3F6F2;border-top:1px solid var(--rule)}
+.pop-foot:hover{background:#E7EDE6}
+
+/* ------------------------------------------------- look-ups and status line */
+.lookup{display:flex;gap:8px;margin:12px 20px 4px;flex-wrap:wrap;align-items:center}
+.card.pad .lookup{margin:12px 0 4px}
+.lookup .presetlbl{font-family:var(--mono);font-size:11.5px;color:var(--soft)}
+.lookup input{flex:1;min-width:200px}
+.hits{list-style:none;margin:8px 0 0;padding:0;border:1px solid var(--rule);background:#fff;
+  max-height:260px;overflow:auto}
+.hits li{border-bottom:1px solid var(--rule)}
+.hits li:last-child{border-bottom:0}
+.hits button,.hits button.hit{display:block;width:100%;text-align:left;background:none;color:inherit;
+  border:0;padding:9px 11px;font-family:var(--sans);font-size:13.5px;cursor:pointer}
+.hits button:hover,.hits button.hit:hover{background:#EDF1EC}
+.hits .acc,.acc{font-family:var(--mono);font-size:12px;color:var(--teal);font-weight:600}
+.hits .org{font-size:12px;color:var(--soft);font-style:italic}
+.badge{font-family:var(--mono);font-size:10px;border:1px solid var(--rule);padding:0 5px;
+  margin-left:6px;color:var(--soft)}
+.status{font-family:var(--mono);font-size:12px;color:var(--soft);margin:8px 20px 0;min-height:1em}
+.card.pad .status{margin:10px 0 0}
+.status.err{color:var(--amber)}
+
+/* ------------------------------------------------------- repeatable records */
+.record{background:#fff;border:1px solid var(--rule);border-left:3px solid var(--violet);
+  padding:14px 16px 18px;margin:16px 0;border-radius:0}
+.rhead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.rtitle,.mtitle{font-family:var(--mono);font-size:13px;font-weight:600}
+.rsum,.msum{color:var(--soft);font-size:13px;font-weight:400;margin-left:8px}
+.msum{margin-left:0}
+.rgap,.gap-warn{color:var(--amber);font-family:var(--mono);font-size:12.5px;font-weight:400;margin-left:8px}
+.gap-warn{margin-left:0}
+.rtools,.mtools{display:flex;gap:6px}
+.mhead{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 20px;
+  border-bottom:1px solid var(--rule);flex-wrap:wrap}
+.card.m.folded .body{display:none}
+.card.m.folded .mhead{border-bottom:0}
+.fold{all:unset;display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;
+  cursor:pointer;color:var(--ink);font-size:15px;line-height:1;flex:none;
+  border:1px solid var(--rule);background:#fff;transition:transform .12s}
+.fold:hover{border-color:var(--ink);background:#EDF1EC}
+.fold:focus-visible{outline:2px solid var(--teal);outline-offset:1px}
+.card.m.folded .fold{transform:rotate(-90deg)}
+@media(prefers-reduced-motion:reduce){.fold{transition:none}}
+.mleft{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.pblock{border-left:3px solid var(--violet);padding:2px 0 10px 14px;margin:6px 0 2px}
+.phead{display:flex;align-items:baseline;gap:9px;padding:4px 0 2px}
+.ptitle{font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--violet)}
+.psum{font-size:12.5px;color:var(--soft)}
+.phead div{margin-left:auto}
+.addp{margin:4px 0 14px}
+
+/* ------------------------------------------------------- multi-select boxes */
+details{border:1px solid var(--rule);background:#fff;padding:10px 12px;border-radius:0}
+summary{cursor:pointer;font-family:var(--mono);font-size:11.5px;font-weight:400;color:var(--ink);
+  display:flex;align-items:center;gap:5px}
+.checks{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:3px 16px;margin-top:9px}
+/* box and text stay on one line: the label never wraps its text under the box */
+.checks label{font-family:var(--sans);font-size:13.5px;display:flex;flex-wrap:nowrap;gap:8px;
+  align-items:flex-start;line-height:1.45}
+.checks input{flex:none;width:14px;height:14px;margin:3px 0 0;padding:0}
+
+/* ----------------------------------------------------------- attached tables */
+.tslot{margin:16px 0 8px;grid-column:1/-1}
+.tsubhead{font-family:var(--mono);font-size:12px;font-weight:600;margin:0}
+.tbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.tbar input[type=file]{width:auto;border:0;background:transparent;padding:0;font-size:13px}
+.tmeta{font-size:13px;color:var(--ink);margin:10px 0 0;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.tmeta b{color:var(--teal)}
+table.tbl{border-collapse:collapse;width:100%;margin-top:8px;font-size:12.5px;background:#fff}
+table.tbl th,table.tbl td{border:1px solid var(--rule);padding:5px 7px;text-align:left;vertical-align:top}
+table.tbl th{background:#EDF1EC;font-family:var(--mono);font-size:11px;letter-spacing:.04em}
+table.tbl tr.more td{color:var(--soft);font-style:italic}
+.tscroll{overflow-x:auto}
+
+/* ---------------------------------------------------------- reported outputs */
+.opicker{margin-top:12px}
+.orow{background:#F3F6F2;border:1px solid var(--rule);border-left:3px solid var(--teal);
+  padding:10px 13px 14px;margin:12px 0;border-radius:0}
+.ohead{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.oname{font-family:var(--mono);font-size:12.5px;font-weight:600}
+.ocat{font-size:12px;color:var(--soft)}
+
+/* ---------------------------------------------------- lipid composition rows */
+.lipids{border:1px solid var(--rule);background:#fff;padding:12px 12px 11px}
+.lipids .nrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.lipids .nlbl{font-family:var(--mono);font-size:11.5px;color:var(--soft)}
+.numsel{font-family:var(--sans);font-size:14px;padding:7px 9px;border:1px solid var(--rule);
+  background:#fff;color:var(--ink);border-radius:0;width:auto}
+.numsel:focus-visible{outline:2px solid var(--teal);outline-offset:1px}
+.lcomp{border:1px solid var(--rule);border-left:3px solid var(--teal);background:#FCFDFB;
+  padding:10px 12px 12px;margin-top:10px}
+.lcomp.dupe{border-left-color:var(--amber);background:#FFFBF7}
+.lcomp .chead{font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;
+  color:var(--soft);margin:0 0 8px}
+.lgrid{display:grid;gap:10px 8px;align-items:start;
+  grid-template-columns:minmax(120px,1.15fr) 66px minmax(150px,1.5fr) minmax(160px,1.7fr) 106px 98px}
+@media(max-width:899px){.lgrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:599px){.lgrid{grid-template-columns:1fr}}
+.lfield{display:block;min-width:0}
+.flbl{font-family:var(--mono);font-size:10.5px;color:var(--soft);margin-bottom:4px;
+  display:flex;gap:5px;align-items:center;min-width:0}
+.lbl-t{min-width:0;overflow-wrap:anywhere}
+.lsum{font-family:var(--mono);font-size:12px;color:var(--amber);line-height:1.45;
+  margin:11px 0 0;border-top:1px solid var(--rule);padding-top:9px}
+.lsum[hidden]{display:none}
+
+/* -------------------------------------------------------- warnings and bar */
+div.warn,.warnbox{border:1px solid var(--amber);background:#FFF6EE;padding:12px 16px;margin:20px 0;font-size:13.5px}
+div.warn ul,.warnbox ul{margin:8px 0 0;padding-left:20px;font-family:var(--mono);font-size:12px}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--ink);color:#fff;padding:12px 20px;z-index:150;
+  display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;
+  font-family:var(--mono);font-size:12px}
+.bar .meter{font-family:var(--mono);font-size:12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.bar .tools,.bar>div{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.bar button{background:transparent;color:#fff;border-color:#4A5D66}
+.bar button:hover{background:#22343C;border-color:#6C7F88}
+.bar button.go{background:var(--teal);border-color:var(--teal);color:#fff}
+.bar button.go:hover{background:#0B564D}
+.track{display:inline-block;width:180px;height:6px;background:#3A4C55;vertical-align:middle}
+.track i,.fill{display:block;height:100%;background:var(--teal);width:0}
+.note{font-family:var(--mono);font-size:11px;color:#9FB2B8}
+footer{margin-top:36px;border-top:1px solid var(--rule);padding-top:14px;font-size:13px;
+  color:var(--soft);max-width:78ch}
+@media(max-width:760px){.wrap{padding:24px 16px 160px}.grid,.row{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:no-preference){.filled{animation:ink .4s ease-out}}
+@keyframes ink{from{background:#FFF0B8}to{background:var(--gold)}}
+
+/* ------------------------------------------- contrast, focus and layout fixes */
+::placeholder{color:#66767B;font-style:italic;opacity:1}
+:disabled::placeholder{color:#5F6E73}
+input:disabled,select:disabled,textarea:disabled{color:#5F6E73}
+input,select,textarea,.combo-btn,.numsel{border-color:#848F93}
+input[readonly].derived,textarea[readonly].derived,input.derived{background:#EFF1EE;color:#33444A;border-color:#B5BFC2}
+select.empty,.combo-btn.empty .combo-val{color:#66767B;font-style:italic}
+.combo-btn.off,.combo-btn.off:hover{color:#5F6E73}
+.combo-pop{z-index:200}
+.combo-pop.up{top:auto;bottom:calc(100% + 2px)}
+.lbl>label{display:inline;margin:0;font:inherit;min-width:0;overflow-wrap:anywhere}
+.qmark{width:20px;height:20px;font-size:11px;position:relative}
+.qmark::after{content:'';position:absolute;inset:-3px}
+.def{display:none;font-family:var(--sans);font-size:12px;color:var(--soft);margin:0 0 6px;max-width:80ch;line-height:1.4}
+body.show-defs .def{display:block}
+.fieldmsg{font-size:12px;color:var(--amber);margin:4px 0 0;line-height:1.35}
+.fieldmsg[hidden]{display:none}
+.missing>.combo .combo-btn,.missing>input,.missing>textarea,.missing .withbtn input,.missing .withprefix input,
+.missing .lipids,input.bad,textarea.bad,.combo-btn.bad{border-color:var(--amber)!important;box-shadow:0 0 0 1px var(--amber)}
+.warnbox:focus,.warn:focus{outline:2px solid var(--amber);outline-offset:2px}
+.warnbox .jump,.warn .jump{all:unset;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+.warnbox .jump:focus-visible,.warn .jump:focus-visible{outline:2px solid var(--teal);outline-offset:1px}
+.msum,.rsum,.psum,.mtitle{overflow-wrap:anywhere;min-width:0}
+.mleft{min-width:0;flex:1 1 320px}
+.mhead h2,.mhead .mtitle{margin:0;font-size:13px}
+.bar button{border-color:#7A8D96}
+.bar button:focus-visible,.bar .combo-btn:focus-visible{outline:2px solid #8FE3D3;outline-offset:2px}
+.track{background:#2A3B43;outline:1px solid #7A8D96;outline-offset:0}
+.track i,.fill{background:#4CC3AE}
+.pagetools{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+body.busy .mtools button,body.busy .rtools button,body.busy .lcomp .rmrow{pointer-events:none;opacity:.6}
+.sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.noscript{border:1px solid var(--amber);background:#FFF6EE;padding:12px 16px;margin:16px 0}
+
+/* in-page questions and undo */
+.modal{position:fixed;inset:0;background:rgba(19,35,43,.45);z-index:500;display:flex;align-items:center;justify-content:center;padding:16px}
+.modal[hidden]{display:none}
+.modal-box{background:#fff;border:1px solid var(--ink);max-width:460px;width:100%;padding:18px 20px;box-shadow:0 12px 40px rgba(19,35,43,.3)}
+.modal-box p{margin:0 0 16px;font-size:14px;line-height:1.5}
+.modal-btns{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:84px;z-index:450;background:var(--ink);color:#fff;
+  padding:10px 14px;display:flex;gap:14px;align-items:center;font-size:13px;max-width:calc(100vw - 32px);
+  box-shadow:0 8px 24px rgba(19,35,43,.3)}
+.toast[hidden]{display:none}
+.toast button{color:#fff;border-color:#7A8D96;background:transparent}
+.toast button:hover{background:#22343C}
+.toast button:focus-visible{outline:2px solid #8FE3D3;outline-offset:2px}
+
+@media(forced-colors:active){
+  .track{forced-color-adjust:none;background:Canvas;outline:1px solid CanvasText}
+  .track i,.fill{forced-color-adjust:none;background:Highlight}
+}
+@media(max-width:600px){
+  .bar{padding:7px 10px;gap:6px 10px}
+  .bar .track,.bar .note{display:none}
+  .bar button{padding:5px 8px;font-size:11px}
+  .bar button.go{padding:6px 10px;font-size:12px}
+  .toast{bottom:64px}
+}
+@media print{
+  .bar,.lookup,.mtools,.rtools,.fold,.addrow,.pagetools,.toast,.modal,.qmark,#add-m,#fold-all,.tbar,.seqbar,.useit,.withbtn button{display:none!important}
+  .card.m.folded .body{display:block!important}
+  .def{display:block}
+  body{background:#fff}
+  .wrap{padding:0;max-width:none}
+  .card{break-inside:avoid-page}
+}
+
+.hitmsg{padding:9px 11px;font-family:var(--mono);font-size:12px}
+.hitmsg.err{color:var(--amber)}
+.phead .mtools{margin-left:auto}
+.idhint{font-size:12.5px;color:var(--soft);margin:6px 0 0;display:flex;gap:6px 10px;align-items:center;flex-wrap:wrap;line-height:1.4}
+.idhint[hidden]{display:none}
+.idhint b{font-family:var(--mono);font-size:12px;color:var(--ink)}
+.idhint button{padding:3px 9px;font-size:11px}
+.idhint a,.doinote a{color:var(--teal)}
+.seqsrc{font-size:12px;color:var(--soft);margin:0 0 6px;max-width:80ch}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <p class="series">Synthetic Cell Reporting Datasheets</p>
+  <h1>Datasheet 2 &mdash; Protein composition and activity</h1>
+</header>
+<nav aria-label="Datasheet series">
+<ul class="sheetnav">
+  <li>1 &middot; Genetic material and cell-free expression</li>
+  <li class="here" aria-current="page">2 &middot; Protein composition and activity</li>
+  <li>3 &middot; Vesicle systems</li>
+</ul>
+</nav>
+<p class="lede">One protein per sheet: its identity and preparation once, then a measurement block
+for every parameter you report. The protein class decides which boxes are required, so enzymes,
+transporters, binding proteins and structural proteins can all be reported.
+Grey text in each box is an example of what to enter; most drop-downs end in <i>other</i>, which opens a box to specify.</p>
+<p class="flow">Workflow: <b>protein identity</b> &rarr; <b>preparation</b> &rarr;
+<b>measurements</b>. The button at the bottom right turns the whole sheet into a spreadsheet a
+modeller or a database can read.</p>
+<div class="pagetools">
+  <button class="ghost" type="button" id="defs" aria-pressed="false">Show definitions</button>
+  <button class="ghost del" type="button" id="clear">Clear the sheet</button>
+</div>
+
+<main id="main">
+<noscript><p class="noscript">This datasheet runs in your browser and needs JavaScript. Turn it on for this page, or open the file in another browser.</p></noscript>
+<section class="card" aria-labelledby="e-h">
+  <h2 id="e-h">I. Protein identity and preparation</h2>
+  <div class="lookup">
+    <input type="search" id="up-q" placeholder="Search UniProt: P00722, lacZ, beta-galactosidase" aria-label="Search UniProt">
+    <button class="primary" type="button" id="up-go">Search UniProt</button>
+    <button class="ghost" type="button" id="demo">Fill with the example</button>
+  </div>
+  <p class="status" id="up-status" role="status" aria-live="polite"></p>
+  <div style="padding:0 20px"><ul class="hits" id="up-hits" hidden></ul></div>
+  <div class="body"><div class="grid" id="enzyme-grid"></div></div>
+</section>
+
+<div id="measurements"></div>
+
+<div style="margin-top:18px;display:flex;gap:8px;flex-wrap:wrap">
+  <button class="ghost" type="button" id="add-m" style="padding:10px 16px;font-size:13px">+ Add a measurement</button>
+  <button class="ghost" type="button" id="fold-all" style="padding:10px 16px;font-size:13px">Collapse all</button>
+</div>
+
+<div id="warnings"></div>
+</main>
+
+<footer>
+  In the generated sheet, each reported parameter gets its own column, and the field names stay visible in the first
+  column while you scroll. The Unit and Rate law drop-downs show only the options that fit the parameter you picked;
+  the <em>Show all</em> row at the bottom of the list brings back the full set. Boxes that do not apply, such as
+  Crowder concentration when no crowding agent is used, are set to <code>not applicable</code> automatically.
+  The <span class="qmark-inline" aria-hidden="true">?</span> beside each label gives a short definition on hover or tap;
+  <em>Show definitions</em> writes them under every label, and screen readers read them with each box. Some drop-down
+  options have a one-line explanation of their own; full definitions, worked examples and the reasoning behind each field are given in
+  the accompanying publication. The DNA or mRNA encoding this protein and the cell-free system that expressed it are
+  reported on SCRD 1, and the membrane it was reconstituted into on SCRD 3; link the sheets through Related datasheets.
+</footer>
+</div>
+
+<div id="tip" role="tooltip"></div>
+
+<div class="bar">
+  <div class="meter">
+    <span id="count">0 of 0 required fields</span>
+    <span class="track" aria-hidden="true"><span class="fill" id="fill"></span></span>
+    <span class="note" id="libnote"></span>
+  </div>
+  <div class="tools">
+    <button class="ghost" type="button" id="save">Save draft</button>
+    <button class="ghost" type="button" id="load">Load draft</button>
+    <input type="file" id="loadfile" accept=".json,application/json" hidden>
+    <button class="go" type="button" id="gen">Generate spreadsheet</button>
+  </div>
+</div>
+
+<script id="schema" type="application/json">{
+  "vocab": {
+    "affinity_tag": [
+      "none",
+      "His-tag",
+      "Strep-II",
+      "MBP",
+      "GST",
+      "SUMO",
+      "FLAG",
+      "tag cleaved before assay",
+      "other"
+    ],
+    "purity_method": [
+      "SDS-PAGE densitometry",
+      "size-exclusion chromatography",
+      "intact-mass MS",
+      "RP-HPLC",
+      "native MS",
+      "other",
+      "not determined"
+    ],
+    "conc_unit": [
+      "nM",
+      "µM",
+      "mg mL^-1",
+      "mM",
+      "M",
+      "pM",
+      "µg mL^-1",
+      "molecules per compartment",
+      "other"
+    ],
+    "conc_method": [
+      "A280 with calculated extinction coefficient",
+      "Bradford",
+      "BCA",
+      "A280 with experimentally determined extinction coefficient",
+      "active-site titration",
+      "quantitative fluorescence microscopy (in situ)",
+      "calculated from encapsulation efficiency",
+      "Lowry",
+      "SDS-PAGE densitometry against standard",
+      "quantitative MS",
+      "amino acid analysis",
+      "other",
+      "estimated / not determined"
+    ],
+    "inhibition": [
+      "not applicable",
+      "competitive",
+      "non-competitive",
+      "uncompetitive",
+      "mixed",
+      "allosteric",
+      "irreversible",
+      "tight-binding",
+      "slow-binding (time-dependent)",
+      "activation",
+      "not determined",
+      "other"
+    ],
+    "parameter": [
+      "Km",
+      "kcat",
+      "kcat/Km",
+      "Vmax",
+      "Kd",
+      "Ka",
+      "Ki",
+      "Hill coefficient",
+      "S0.5",
+      "Saturation ratio (Rs)",
+      "k_on",
+      "k_off",
+      "IC50",
+      "Keq",
+      "k_obs",
+      "k_inact",
+      "Ksi (substrate inhibition)",
+      "EC50",
+      "Critical concentration (Cc)",
+      "Elongation rate",
+      "Persistence length",
+      "Mean filament length",
+      "Binding stoichiometry",
+      "other"
+    ],
+    "unit": [
+      "µM",
+      "mM",
+      "nM",
+      "s^-1",
+      "M^-1 s^-1",
+      "M",
+      "µM^-1",
+      "mM^-1",
+      "M^-1",
+      "µM^-1 s^-1",
+      "mM^-1 s^-1",
+      "pM",
+      "µM s^-1",
+      "M s^-1",
+      "nmol s^-1 mg^-1",
+      "dimensionless",
+      "kJ mol^-1",
+      "nm",
+      "µm",
+      "subunits s^-1",
+      "µm min^-1",
+      "µmol min^-1 mg^-1",
+      "other"
+    ],
+    "uncertainty": [
+      "standard deviation (SD)",
+      "standard error of the mean (SEM)",
+      "asymptotic standard error from fit",
+      "95% confidence interval",
+      "bootstrap 95% CI",
+      "range (min-max)",
+      "68% confidence interval",
+      "Bayesian 95% credible interval",
+      "not determined",
+      "other"
+    ],
+    "rate_law": [
+      "mass action",
+      "irreversible Michaelis-Menten",
+      "Michaelis-Menten with substrate inhibition",
+      "Hill equation",
+      "competitive inhibition",
+      "reversible Michaelis-Menten",
+      "linear initial-rate (model-free)",
+      "single-exponential",
+      "non-competitive inhibition",
+      "uncompetitive inhibition",
+      "mixed inhibition",
+      "ping-pong bi-bi",
+      "ordered bi-bi",
+      "random bi-bi",
+      "convenience kinetics",
+      "double-exponential",
+      "Goldman-Hodgkin-Katz",
+      "not applicable",
+      "other"
+    ],
+    "yes_no": [
+      "no",
+      "yes",
+      "not applicable",
+      "not recorded"
+    ],
+    "crowding": [
+      "none",
+      "PEG",
+      "cell lysate",
+      "Ficoll-70",
+      "dextran",
+      "BSA",
+      "PVP",
+      "other"
+    ],
+    "assay_format": [
+      "continuous initial-rate",
+      "discontinuous (quenched) initial-rate",
+      "progress-curve analysis",
+      "pre-steady-state (stopped-flow)",
+      "single-turnover",
+      "equilibrium binding",
+      "quench-flow",
+      "competition binding",
+      "single-molecule",
+      "polymerization time course",
+      "co-sedimentation (pelleting)",
+      "other"
+    ],
+    "detection": [
+      "UV-Vis absorbance",
+      "fluorescence intensity",
+      "fluorescence microscopy (single compartment)",
+      "coupled NAD(P)H absorbance",
+      "LC-MS",
+      "FRET",
+      "luminescence",
+      "radiometric",
+      "oxygen electrode",
+      "NMR",
+      "fluorescence anisotropy",
+      "pH-stat",
+      "ITC",
+      "SPR",
+      "BLI",
+      "GC-MS",
+      "light scattering",
+      "TIRF microscopy",
+      "other"
+    ],
+    "fitting": [
+      "nonlinear least squares (weighted)",
+      "nonlinear least squares (unweighted)",
+      "global fitting",
+      "numerical integration of an ODE model",
+      "Bayesian / MCMC",
+      "linear transformation (e.g. Lineweaver-Burk; not recommended)",
+      "not applicable",
+      "other"
+    ],
+    "other_tag": [
+      "none",
+      "TEV",
+      "HRV3C",
+      "Thrombin",
+      "Factor Xa",
+      "Enterokinase",
+      "SUMO",
+      "other"
+    ],
+    "active_fraction_method": [
+      "active-site titration",
+      "stoichiometric inhibitor titration",
+      "burst-phase (pre-steady-state) amplitude",
+      "ligand-binding stoichiometry",
+      "comparison with a fully active standard",
+      "not determined",
+      "other"
+    ],
+    "protein_class": [
+      "enzyme",
+      "transporter",
+      "binding protein or receptor",
+      "structural protein",
+      "other"
+    ],
+    "tag_position": [
+      "N-terminal",
+      "C-terminal",
+      "both termini",
+      "other"
+    ],
+    "storage": [
+      "freshly prepared, not stored",
+      "4 °C",
+      "-20 °C",
+      "-80 °C",
+      "flash-frozen in liquid N2, stored at -80 °C",
+      "stored in liquid N2",
+      "lyophilised",
+      "other"
+    ],
+    "eq_direction": [
+      "forward",
+      "reverse",
+      "both directions",
+      "other"
+    ]
+  },
+  "enzyme": [
+    {
+      "section": "Identity"
+    },
+    {
+      "key": "Unique_identifier",
+      "label": "Unique_identifier",
+      "req": "R",
+      "type": "text",
+      "prefix": "SCRD2-",
+      "help": "Identifier that other datasheets use to refer to this one. Combine a group acronym with a unique number, or use a date-based ID; the SCRD prefix is added automatically.",
+      "placeholder": "LacZ-2026-09-08",
+      "display": "Unique identifier",
+      "pair": true
+    },
+    {
+      "key": "Related_datasheets",
+      "label": "Related_datasheets",
+      "req": "D",
+      "type": "text",
+      "help": "Unique identifiers of other datasheets that belong with this one, for example a cell-free reaction (SCRD 1) run inside vesicles (SCRD 3). Separate several with a semicolon; each starts with SCRD.",
+      "placeholder": "SCRD1-PUREfrex21; SCRD3-POPC-LUV-2026-09-08",
+      "display": "Related datasheets"
+    },
+    {
+      "key": "Experimental_purpose",
+      "label": "Experimental_purpose",
+      "req": "D",
+      "type": "textarea",
+      "display": "Experimental purpose",
+      "help": "What the protein is used for in this study, and why these assay conditions and measurements were chosen. One or two sentences let a reader judge whether the parameters fit their own use.",
+      "placeholder": "Reporter enzyme for a cell-free expression readout; kinetics measured at the conditions of the encapsulated reaction"
+    },
+    {
+      "key": "Protein_class",
+      "label": "Protein_class",
+      "req": "R",
+      "type": "select",
+      "vocab": "protein_class",
+      "display": "Protein class",
+      "help": "Decides which boxes are required. A reaction and a rate law are required for enzymes, transporters and binding proteins; for structural proteins they are asked for only where they apply, for example a polymerization step."
+    },
+    {
+      "key": "Protein_name",
+      "label": "Protein_name",
+      "req": "R",
+      "type": "text",
+      "lookup": "uniprot",
+      "help": "Name as used in the manuscript. The UniProt search fills this. Covers enzymes, transporters and structural proteins alike.",
+      "placeholder": "beta-galactosidase (lacZ)",
+      "display": "Protein name"
+    },
+    {
+      "key": "UniProt_ID",
+      "label": "UniProt_ID",
+      "req": "R",
+      "type": "text",
+      "help": "UniProt accession ID, or specify the catalyst for a reaction that is not protein-mediated. For an isoform or isoenzyme, give the isoform accession, e.g. P12345-2. A recognised accession can fetch the reference sequence into Amino acid sequence.",
+      "placeholder": "P00722",
+      "display": "UniProt ID"
+    },
+    {
+      "key": "EC_number",
+      "label": "EC_number",
+      "req": "D",
+      "type": "text",
+      "help": "Enzyme Commission number. BRENDA is indexed by EC number. For a transporter, give the Transporter Classification (TC) number instead.",
+      "placeholder": "3.2.1.23",
+      "display": "EC number"
+    },
+    {
+      "key": "Sequence_variant",
+      "label": "Sequence_variant",
+      "req": "R",
+      "type": "text",
+      "help": "\"wild type\", or every deviation from the reference sequence. One-letter code is fine (e.g. S102A), and a DOI for the paper describing the construct is acceptable where the changes are too many to list. Include truncations, fusions and cleavage scars.",
+      "placeholder": "wild type, S102A, or a DOI",
+      "display": "Sequence variant"
+    },
+    {
+      "key": "Protein_sequence",
+      "label": "Amino_acid_sequence",
+      "req": "D",
+      "type": "sequence",
+      "full": true,
+      "display": "Amino acid sequence",
+      "help": "The sequence of the protein as used in the assay, including any tag, linker or cleavage scar still present. Paste one-letter code or FASTA, attach a FASTA file, or fetch the reference sequence from the UniProt ID and add the construct's changes. It is cleaned up and checked when you leave the box, and length, mass, pI and the extinction coefficient are calculated from it here in your browser.",
+      "placeholder": "MGSSHHHHHHSSGLVPRGSHM... or a FASTA entry"
+    },
+    {
+      "key": "Sequence_length",
+      "label": "Sequence_length",
+      "req": "D",
+      "type": "derived",
+      "form_hidden": true,
+      "display": "Sequence length (calculated)",
+      "help": "Number of residues in the sequence given above."
+    },
+    {
+      "key": "Molecular_weight",
+      "label": "Molecular_weight",
+      "req": "D",
+      "type": "derived",
+      "form_hidden": true,
+      "display": "Molecular weight (calculated)",
+      "help": "Average mass calculated from the sequence above, for the chain as entered."
+    },
+    {
+      "key": "Isoelectric_point",
+      "label": "Isoelectric_point",
+      "req": "D",
+      "type": "derived",
+      "form_hidden": true,
+      "display": "Isoelectric point (calculated)",
+      "help": "Calculated from the sequence above with the EMBOSS pKa values. Other methods give slightly different values, so the method is stated with the number."
+    },
+    {
+      "key": "Extinction_coefficient",
+      "label": "Extinction_coefficient_280nm",
+      "req": "D",
+      "type": "derived",
+      "form_hidden": true,
+      "display": "Extinction coefficient at 280 nm (calculated)",
+      "help": "Calculated from the tryptophan, tyrosine and cystine content of the sequence above (Gill and von Hippel). This is the number behind 'A280 with calculated extinction coefficient'."
+    },
+    {
+      "key": "Affinity_tag",
+      "label": "Affinity_tag",
+      "req": "D",
+      "type": "select",
+      "vocab": "affinity_tag",
+      "help": "Purification tag present during the assay. A tag can change solubility, oligomeric state and sometimes activity. If the tag was removed, say how it was cleaved.",
+      "display": "Affinity tag",
+      "specify_values": {
+        "His-tag": "Number of histidines, e.g. 6 or 10",
+        "tag cleaved before assay": "Which tag, and how it was removed, e.g. N-terminal His6, TEV"
+      }
+    },
+    {
+      "key": "Affinity_tag_position",
+      "label": "Affinity_tag_position",
+      "display": "Tag position",
+      "req": "D",
+      "type": "select",
+      "vocab": "tag_position",
+      "help": "Terminus of the protein that carries the affinity tag.",
+      "disable_when": {
+        "field": "Affinity_tag",
+        "equals": [
+          "none",
+          "tag cleaved before assay"
+        ],
+        "value": "not applicable"
+      }
+    },
+    {
+      "key": "Other_tag",
+      "label": "Other_tag",
+      "display": "Other tag",
+      "req": "D",
+      "type": "select",
+      "vocab": "other_tag",
+      "help": "Protease recognition site or additional tag in the construct, e.g. the TEV site left between a His-tag and the protein. Residual cleavage scars stay on the protein and can affect activity."
+    },
+    {
+      "section": "Origin"
+    },
+    {
+      "key": "Source_organism",
+      "label": "Source_organism",
+      "req": "R",
+      "type": "text",
+      "help": "Organism from which the coding sequence was derived.",
+      "placeholder": "Escherichia coli K-12",
+      "display": "Source organism",
+      "pair": true
+    },
+    {
+      "key": "Source_organism_taxid",
+      "label": "Source_organism_taxid",
+      "req": "D",
+      "type": "text",
+      "help": "NCBI Taxonomy identifier, as NCBITaxon:83333.",
+      "placeholder": "NCBITaxon:83333",
+      "display": "Source organism taxon ID"
+    },
+    {
+      "key": "Production_host",
+      "label": "Production_host",
+      "req": "C",
+      "type": "text",
+      "help": "Strain or system used for protein production.",
+      "placeholder": "E. coli BL21(DE3)",
+      "display": "Production host"
+    },
+    {
+      "section": "Preparation"
+    },
+    {
+      "key": "Purification_method",
+      "label": "Purification_method_or_reference",
+      "req": "D",
+      "type": "text",
+      "lookup": "doi",
+      "display": "Purification method or reference",
+      "help": "Purification steps, or a DOI for the published procedure.",
+      "placeholder": "Ni-NTA, then size-exclusion chromatography; or 10.1016/..."
+    },
+    {
+      "key": "Oligomeric_state",
+      "label": "Oligomeric_state",
+      "req": "D",
+      "type": "text",
+      "display": "Oligomeric state",
+      "help": "Specify whether kcat and Vmax refer to the subunit or the oligomer.",
+      "placeholder": "e.g. homotetramer; kcat and Vmax per subunit"
+    },
+    {
+      "key": "Cofactors_and_metals",
+      "label": "Cofactors_and_metal_content",
+      "req": "D",
+      "type": "text",
+      "display": "Cofactors and metal content",
+      "help": "Bound cofactors and metal ions, and how their content was determined.",
+      "placeholder": "1 Zn2+ per subunit (ICP-MS); FAD, 0.9 per subunit (A450)"
+    },
+    {
+      "key": "Post_translational_modifications",
+      "label": "Post_translational_modifications",
+      "req": "D",
+      "type": "text",
+      "display": "Post-translational modifications",
+      "help": "Modifications present on the protein used, and how they were detected.",
+      "placeholder": "none detected (intact-mass MS)"
+    },
+    {
+      "key": "Concentration_method",
+      "label": "Concentration_method",
+      "req": "R",
+      "type": "select",
+      "vocab": "conc_method",
+      "help": "Method used to determine the protein concentration.",
+      "display": "Protein concentration method"
+    },
+    {
+      "key": "Purity_percentage",
+      "label": "Purity_percentage",
+      "req": "D",
+      "type": "text",
+      "help": "0-100.",
+      "placeholder": "95",
+      "display": "Purity (%)",
+      "pair": true
+    },
+    {
+      "key": "Purity_method",
+      "label": "Purity_method",
+      "req": "D",
+      "type": "select",
+      "vocab": "purity_method",
+      "help": "How purity was assessed.",
+      "display": "Purity method"
+    },
+    {
+      "key": "Active_fraction",
+      "label": "Active_fraction",
+      "req": "D",
+      "type": "text",
+      "help": "Fraction of molecules that are functionally competent (catalytic, transport or assembly), from 0 to 1, if known. If not known, leave blank.",
+      "placeholder": "0.82",
+      "display": "Active fraction",
+      "pair": true
+    },
+    {
+      "key": "Active_fraction_method",
+      "label": "Active_fraction_method",
+      "display": "Active fraction method",
+      "req": "D",
+      "type": "select",
+      "vocab": "active_fraction_method",
+      "help": "Method to determine active fraction."
+    },
+    {
+      "key": "Storage",
+      "label": "Storage",
+      "req": "R",
+      "type": "select",
+      "vocab": "storage",
+      "display": "Storage",
+      "pair": true,
+      "help": "How the protein was stored between purification and assay."
+    },
+    {
+      "key": "Storage_details",
+      "label": "Storage_details",
+      "req": "D",
+      "type": "text",
+      "display": "Storage details",
+      "help": "Storage buffer and pH, additives such as glycerol, atmosphere, thawing procedure, number of freeze-thaw cycles, and any loss of activity on storage.",
+      "placeholder": "50 mM HEPES pH 7.5, 10 % glycerol; thawed on ice; 1 freeze-thaw cycle; < 5 % activity loss in 4 weeks"
+    },
+    {
+      "key": "Critical_steps",
+      "label": "Critical_steps",
+      "req": "D",
+      "type": "textarea",
+      "pair": true,
+      "display": "Critical steps",
+      "help": "The steps of preparation or assay that decide whether the result can be reproduced, such as keeping the protein cold, removing imidazole before the assay or the order of addition. The other fields record the settings; this box says which of them matter most.",
+      "placeholder": "Imidazole removed by desalting before the assay; enzyme added last, from ice"
+    },
+    {
+      "key": "Method_limitations",
+      "label": "Method_limitations_and_conditions_to_avoid",
+      "req": "D",
+      "type": "textarea",
+      "display": "Limitations and conditions to avoid",
+      "help": "Known limits of the preparation or assay: concentrations, buffers, temperatures or additives for which it fails or gives a different result, so a reader can judge its operating range.",
+      "placeholder": "Activity drops above 37 °C and below pH 6.5; avoid phosphate buffers, which inhibit"
+    },
+    {
+      "section": "Reaction"
+    },
+    {
+      "key": "Reaction_description",
+      "label": "Reaction_description",
+      "req": "R",
+      "type": "textarea",
+      "help": "Balanced equation of the reaction, translocation or binding step. UniProt's catalytic activity annotation supplies this for most enzymes. Required for enzymes, transporters and binding proteins; for structural proteins only where a defined step, such as polymerization, is characterised.",
+      "placeholder": "ONPG + H2O = 2-nitrophenol + D-galactose",
+      "display": "Reaction description",
+      "req_by_class": {
+        "structural protein": "C",
+        "other": "C"
+      },
+      "placeholder_by_class": {
+        "transporter": "lactose (out) + H+ (out) = lactose (in) + H+ (in)",
+        "binding protein or receptor": "OppA + peptide = OppA:peptide",
+        "structural protein": "ATP-G-actin = F-actin subunit (if applicable)"
+      }
+    }
+  ],
+  "measurement": [
+    {
+      "group": "Parameter",
+      "repeat": true,
+      "item": "Parameter"
+    },
+    {
+      "key": "Parameter",
+      "label": "Parameter",
+      "req": "R",
+      "type": "select",
+      "vocab": "parameter",
+      "help": "The kinetic parameter determined in this measurement. Several parameters from one fit belong to the same measurement: add them with \"+ Add a parameter\" rather than as separate measurements.",
+      "display": "Parameter"
+    },
+    {
+      "key": "Rate_law",
+      "label": "Rate_law",
+      "req": "R",
+      "type": "select",
+      "vocab": "rate_law",
+      "help": "The parameter that defines the kinetic model.",
+      "display": "Rate law",
+      "reference": "Leskovac, V. (2007). Comprehensive Enzyme Kinetics. Kluwer Academic Publishers.",
+      "req_by_class": {
+        "structural protein": "C",
+        "other": "C"
+      }
+    },
+    {
+      "key": "Value",
+      "label": "Value",
+      "req": "R",
+      "type": "text",
+      "help": "The parameter value. Decimal or scientific notation.",
+      "placeholder": "180",
+      "display": "Value",
+      "pair": true,
+      "numeric": true
+    },
+    {
+      "key": "Unit",
+      "label": "Unit",
+      "req": "R",
+      "type": "select",
+      "vocab": "unit",
+      "help": "Unit of Value, ASCII exponents, µ for micro.",
+      "display": "Unit"
+    },
+    {
+      "key": "Uncertainty_type",
+      "label": "Uncertainty_type",
+      "req": "R",
+      "type": "select",
+      "vocab": "uncertainty",
+      "help": "Specify the uncertainty.",
+      "display": "Uncertainty type",
+      "pair": true
+    },
+    {
+      "key": "Uncertainty_value",
+      "label": "Uncertainty_value",
+      "req": "R",
+      "type": "text",
+      "help": "The +/- term, in the same unit as Value.",
+      "placeholder": "15",
+      "display": "Uncertainty (±)",
+      "disable_when": {
+        "field": "Uncertainty_type",
+        "equals": [
+          "not determined"
+        ],
+        "value": "not determined"
+      },
+      "numeric": true
+    },
+    {
+      "key": "Equilibrium_evidence",
+      "label": "Equilibrium_evidence",
+      "req": "R",
+      "type": "text",
+      "display": "Equilibrium evidence",
+      "show_when": {
+        "rule": "equilibrium"
+      },
+      "help": "Show evidence that equilibrium was reached.",
+      "placeholder": "same ratio reached from both directions; unchanged between 2 h and 4 h"
+    },
+    {
+      "key": "Species_measured_directly",
+      "label": "Species_measured_directly",
+      "req": "D",
+      "type": "text",
+      "display": "Species measured directly",
+      "show_when": {
+        "rule": "equilibrium"
+      },
+      "help": "Reactants, products or complexes whose concentrations were measured directly rather than inferred.",
+      "placeholder": "ONPG and 2-nitrophenol, by HPLC"
+    },
+    {
+      "key": "Equilibrium_direction",
+      "label": "Reaction_direction",
+      "req": "D",
+      "type": "select",
+      "vocab": "eq_direction",
+      "display": "Reaction direction",
+      "show_when": {
+        "rule": "equilibrium"
+      },
+      "help": "Direction from which equilibrium was approached."
+    },
+    {
+      "group": "Measurement"
+    },
+    {
+      "key": "Assay_format",
+      "label": "Assay_format",
+      "req": "R",
+      "type": "select",
+      "vocab": "assay_format",
+      "help": "Experimental format of the measurement.",
+      "display": "Assay format"
+    },
+    {
+      "key": "Detection_method",
+      "label": "Detection_method",
+      "req": "R",
+      "type": "select",
+      "vocab": "detection",
+      "help": "Signal that was recorded.",
+      "display": "Detection method"
+    },
+    {
+      "key": "Detection_details",
+      "label": "Detection_details",
+      "req": "D",
+      "type": "text",
+      "help": "How the signal was converted into a concentration or a rate.",
+      "placeholder": "420 nm; e = 4500 M^-1 cm^-1; 1 cm path",
+      "display": "Detection details"
+    },
+    {
+      "key": "Instrument",
+      "label": "Instrument",
+      "req": "D",
+      "type": "text",
+      "help": "Make and model.",
+      "placeholder": "Cary 60 UV-Vis spectrophotometer",
+      "display": "Instrument"
+    },
+    {
+      "key": "Coupled_assay",
+      "label": "Coupled_assay",
+      "req": "D",
+      "type": "select",
+      "vocab": "yes_no",
+      "help": "Whether a coupling enzyme system was used.",
+      "display": "Coupled assay",
+      "pair": true
+    },
+    {
+      "key": "Coupling_system",
+      "label": "Coupling_system",
+      "req": "C",
+      "type": "text",
+      "help": "The coupling enzymes and their concentrations, with evidence that they were not rate-limiting. A DOI for the published assay is the shortest answer.",
+      "display": "Specification of coupled assay",
+      "placeholder": "10.1016/j.ab.2019.113456, or enzymes and concentrations",
+      "lookup": "doi",
+      "disable_when": {
+        "field": "Coupled_assay",
+        "equals": [
+          "no",
+          "not applicable",
+          "not recorded"
+        ],
+        "value": "not applicable"
+      }
+    },
+    {
+      "key": "Initial_rate_criterion",
+      "label": "Initial_rate_criterion",
+      "req": "D",
+      "type": "text",
+      "help": "Fraction of substrate(s) consumed over the time interval used to determine the initial rate, and whether the rate was proportional to enzyme concentration.",
+      "placeholder": "< 10 % substrate consumed",
+      "display": "Substrate depletion during initial-rate window"
+    },
+    {
+      "key": "Fitting_method",
+      "label": "Fitting_method",
+      "req": "D",
+      "type": "select",
+      "vocab": "fitting",
+      "help": "Estimation method, including weighting.",
+      "display": "Fitting method",
+      "pair": true
+    },
+    {
+      "key": "Goodness_of_fit",
+      "label": "Goodness_of_fit",
+      "req": "D",
+      "type": "text",
+      "help": "R2, RMSE or similar.",
+      "placeholder": "R2 = 0.995",
+      "display": "Goodness of fit"
+    },
+    {
+      "key": "Fitting_software",
+      "label": "Fitting_software_and_version",
+      "req": "D",
+      "type": "text",
+      "display": "Fitting software and version",
+      "help": "Software and version used for the fit.",
+      "placeholder": "GraphPad Prism 10.2; KinTek Explorer 11"
+    },
+    {
+      "key": "n_biological_replicates",
+      "label": "n_biological_replicates",
+      "req": "R",
+      "type": "text",
+      "help": "Independent preparations of enzyme or compartments - separate purifications, separate vesicle batches.",
+      "placeholder": "3",
+      "display": "Biological replicates (n)",
+      "pair": true
+    },
+    {
+      "key": "n_technical_replicates",
+      "label": "n_technical_replicates",
+      "req": "D",
+      "type": "text",
+      "help": "Repeat measurements on the same preparation: the same enzyme batch assayed several times. This captures instrument and pipetting variation, not biological variation.",
+      "placeholder": "3",
+      "display": "Technical replicates (n)"
+    },
+    {
+      "key": "Raw_data",
+      "label": "DOI_of_data_repository",
+      "req": "D",
+      "type": "text",
+      "help": "Indicate the DOI of the data repository where the data can be retrieved from.",
+      "placeholder": "10.5281/zenodo.0000000",
+      "display": "DOI of data repository",
+      "lookup": "doi"
+    },
+    {
+      "key": "Comments",
+      "label": "Comments",
+      "req": "O",
+      "type": "textarea",
+      "help": "Caveats and anything no field captures.",
+      "display": "Comments"
+    },
+    {
+      "group": "General reaction conditions"
+    },
+    {
+      "key": "Enzyme_concentration_value",
+      "label": "Protein_concentration_value",
+      "req": "R",
+      "type": "text",
+      "help": "Concentration of the protein in the reaction or assay.",
+      "placeholder": "2.5",
+      "display": "Protein concentration",
+      "pair": true
+    },
+    {
+      "key": "Enzyme_concentration_unit",
+      "label": "Protein_concentration_unit",
+      "req": "R",
+      "type": "select",
+      "vocab": "conc_unit",
+      "help": "Unit for the protein concentration.",
+      "display": "Protein concentration unit"
+    },
+    {
+      "key": "Temperature_C",
+      "label": "Temperature_C",
+      "req": "R",
+      "type": "text",
+      "help": "Temperature of the reaction mixture, in degrees Celsius.",
+      "placeholder": "25",
+      "display": "Temperature (°C)"
+    },
+    {
+      "key": "Buffer",
+      "label": "Buffer",
+      "req": "R",
+      "type": "text",
+      "help": "Buffering species and its concentration.",
+      "placeholder": "HEPES-KOH, 50 mM",
+      "display": "Buffer"
+    },
+    {
+      "key": "pH",
+      "label": "pH",
+      "req": "R",
+      "type": "text",
+      "help": "pH and temperature at which it was set.",
+      "placeholder": "7.5 at 25 C",
+      "display": "pH"
+    },
+    {
+      "key": "Salts_and_ionic_strength",
+      "label": "Salts_and_ionic_strength",
+      "req": "R",
+      "type": "text",
+      "help": "Ionic composition of the reaction mixture.",
+      "placeholder": "KCl 100 mM; I ~ 0.13 M",
+      "display": "Salts and ionic strength"
+    },
+    {
+      "key": "Other_additives",
+      "label": "Other_additives",
+      "req": "D",
+      "type": "text",
+      "help": "Reductants, carrier proteins, detergents, DMSO and similar, and the atmosphere if not ambient air (e.g. anaerobic).",
+      "placeholder": "DTT 1 mM",
+      "display": "Other additives"
+    },
+    {
+      "key": "Crowding_agent",
+      "label": "Crowding_agent",
+      "req": "C",
+      "type": "select",
+      "vocab": "crowding",
+      "help": "Type of the macromolecular crowder present in the reaction mixture.",
+      "display": "Crowding agent",
+      "pair": true,
+      "specify_values": {
+        "PEG": "Molecular weight, e.g. 8000 or 20000",
+        "dextran": "Molecular weight, e.g. 70 kDa"
+      }
+    },
+    {
+      "key": "Crowding_concentration",
+      "label": "Crowding_concentration",
+      "req": "C",
+      "type": "text",
+      "na_unless_crowded": true,
+      "help": "Concentration and molecular weight of the crowder.",
+      "placeholder": "PEG-8000, 10 % w/v",
+      "display": "Crowder concentration"
+    },
+    {
+      "group": "Reactants and effector molecules"
+    },
+    {
+      "key": "Varied_substrate_name",
+      "label": "Varied_substrate_name",
+      "req": "C",
+      "type": "text",
+      "lookup": "chebi",
+      "help": "The species whose concentration was varied: substrate, ligand or monomer. Required for Km, kcat/Km, Ki and Hill coefficient.",
+      "placeholder": "ONPG",
+      "display": "Varied substrate name",
+      "pair": true
+    },
+    {
+      "key": "Varied_substrate_ChEBI",
+      "label": "Varied_substrate_ChEBI",
+      "req": "D",
+      "type": "text",
+      "help": "ChEBI identifier for the varied substrate.",
+      "placeholder": "CHEBI:87255",
+      "display": "Varied substrate ChEBI ID"
+    },
+    {
+      "key": "Varied_substrate_range",
+      "label": "Varied_substrate_range",
+      "req": "C",
+      "type": "text",
+      "help": "The concentration range sampled.",
+      "placeholder": "20-2000 µM, 10 concentrations",
+      "display": "Varied substrate range"
+    },
+    {
+      "key": "Fixed_components",
+      "label": "Fixed_components",
+      "req": "R",
+      "type": "textarea",
+      "help": "Every other substrate, cofactor and metal kept at constant concentration. Write \"none\" if there are none.",
+      "placeholder": "MgCl2 (CHEBI:6636): 1 mM",
+      "display": "Fixed components"
+    },
+    {
+      "key": "Inhibitor_or_effector",
+      "label": "Inhibitor_or_effector",
+      "req": "C",
+      "type": "text",
+      "lookup": "chebi",
+      "help": "Inhibitor, activator or allosteric effector present. Required for Ki, IC50 and EC50.",
+      "placeholder": "not applicable",
+      "display": "Inhibitor or effector",
+      "pair": true
+    },
+    {
+      "key": "Inhibitor_ChEBI",
+      "label": "Inhibitor_ChEBI",
+      "req": "C",
+      "type": "text",
+      "help": "ChEBI identifier for the inhibitor or effector.",
+      "display": "Inhibitor ChEBI ID"
+    },
+    {
+      "key": "Inhibition_mechanism",
+      "label": "Inhibition_or_activation_mechanism",
+      "req": "C",
+      "type": "select",
+      "vocab": "inhibition",
+      "help": "Mechanism established for the inhibitor, activator or effector.",
+      "display": "Inhibition or activation mechanism"
+    }
+  ],
+  "example": {
+    "enzyme": {
+      "UniProt_ID": "P00722",
+      "EC_number": "3.2.1.23",
+      "Sequence_variant": "wild type",
+      "Affinity_tag": "His-tag",
+      "Source_organism": "Escherichia coli K-12",
+      "Source_organism_taxid": "NCBITaxon:83333",
+      "Production_host": "E. coli BL21(DE3)",
+      "Purity_percentage": "95",
+      "Purity_method": "SDS-PAGE densitometry",
+      "Concentration_method": "A280 with calculated extinction coefficient",
+      "Active_fraction": "0.82",
+      "Reaction_description": "ONPG + H2O = 2-nitrophenol + D-galactose",
+      "Affinity_tag_other": "6",
+      "Protein_name": "beta-galactosidase (lacZ)",
+      "Other_tag": "TEV",
+      "Active_fraction_method": "active-site titration",
+      "Unique_identifier": "LacZ-2026-09-08",
+      "Related_datasheets": "SCRD3-POPC-LUV-2026-09-08",
+      "Protein_class": "enzyme",
+      "Affinity_tag_position": "C-terminal",
+      "Purification_method": "Ni-NTA, then size-exclusion chromatography",
+      "Oligomeric_state": "homotetramer; kcat and Vmax per subunit",
+      "Cofactors_and_metals": "Mg2+ supplied in the assay (see Fixed components); no bound cofactor",
+      "Post_translational_modifications": "none detected (intact-mass MS)",
+      "Storage": "flash-frozen in liquid N2, stored at -80 °C",
+      "Storage_details": "50 mM HEPES-KOH pH 7.5, 10 % glycerol; thawed on ice; single use",
+      "Experimental_purpose": "Beta-galactosidase as the reporter of a cell-free expression assay (SCRD 1); its kinetics were measured with ONPG at the buffer and temperature of that assay.",
+      "Critical_steps": "Enzyme diluted into assay buffer with 0.1 mg/mL BSA immediately before use; reaction started by adding enzyme.",
+      "Method_limitations": "Initial rates only below 10% substrate conversion; ONPG absorbance read at 420 nm is pH sensitive, so the stop solution must be added before reading."
+    },
+    "measurements": [
+      {
+        "Varied_substrate_name": "ONPG",
+        "Varied_substrate_ChEBI": "CHEBI:87255",
+        "Varied_substrate_range": "20-2000 µM, 10 concentrations",
+        "Fixed_components": "MgCl2 (CHEBI:6636): 1 mM",
+        "Inhibitor_or_effector": "not applicable",
+        "Inhibitor_ChEBI": "not applicable",
+        "Inhibition_mechanism": "not applicable",
+        "Enzyme_concentration_value": "2.5",
+        "Enzyme_concentration_unit": "nM",
+        "Temperature_C": "25",
+        "pH": "7.5 at 25 C",
+        "Buffer": "HEPES-KOH, 50 mM",
+        "Salts_and_ionic_strength": "KCl 100 mM; I ~ 0.13 M",
+        "Other_additives": "DTT 1 mM; BSA 0.1 mg mL^-1",
+        "Crowding_agent": "none",
+        "Crowding_concentration": "not applicable",
+        "Assay_format": "continuous initial-rate",
+        "Detection_method": "UV-Vis absorbance",
+        "Detection_details": "420 nm; e = 4500 M^-1 cm^-1; 1 cm path",
+        "Coupled_assay": "no",
+        "Coupling_system": "not applicable",
+        "Instrument": "Cary 60 UV-Vis spectrophotometer",
+        "Initial_rate_criterion": "< 10 % substrate consumed",
+        "Fitting_method": "nonlinear least squares (weighted)",
+        "Goodness_of_fit": "R2 = 0.995",
+        "Raw_data": "10.5281/zenodo.0000000",
+        "Comments": "ILLUSTRATIVE EXAMPLE - fabricated values. Both parameters come from one fit.",
+        "parameters": [
+          {
+            "Parameter": "Km",
+            "Rate_law": "irreversible Michaelis-Menten",
+            "Value": "180",
+            "Unit": "µM",
+            "Uncertainty_type": "asymptotic standard error from fit",
+            "Uncertainty_value": "15"
+          },
+          {
+            "Parameter": "kcat",
+            "Rate_law": "irreversible Michaelis-Menten",
+            "Value": "310",
+            "Unit": "s^-1",
+            "Uncertainty_type": "standard deviation (SD)",
+            "Uncertainty_value": "45"
+          }
+        ],
+        "n_biological_replicates": "3",
+        "n_technical_replicates": "3",
+        "Fitting_software": "GraphPad Prism 10.2"
+      },
+      {
+        "Varied_substrate_name": "ONPG",
+        "Varied_substrate_ChEBI": "CHEBI:87255",
+        "Varied_substrate_range": "2000 µM (saturating), single concentration",
+        "Fixed_components": "MgCl2 (CHEBI:6636): 1 mM",
+        "Inhibitor_or_effector": "not applicable",
+        "Inhibitor_ChEBI": "not applicable",
+        "Inhibition_mechanism": "not applicable",
+        "Enzyme_concentration_value": "50",
+        "Enzyme_concentration_unit": "nM",
+        "Temperature_C": "25",
+        "pH": "7.5 at 25 C",
+        "Buffer": "HEPES-KOH, 50 mM",
+        "Salts_and_ionic_strength": "KCl 100 mM; sucrose 200 mM (osmotic balance)",
+        "Other_additives": "DTT 1 mM",
+        "Crowding_agent": "PEG",
+        "Crowding_concentration": "10 % w/v",
+        "Assay_format": "continuous initial-rate",
+        "Detection_method": "fluorescence microscopy (single compartment)",
+        "Detection_details": "ex 355 / em 460 nm; calibrated with free fluorophore in vesicles",
+        "Coupled_assay": "no",
+        "Coupling_system": "not applicable",
+        "Instrument": "Nikon Ti2 widefield microscope, 60x oil",
+        "Initial_rate_criterion": "< 10 % substrate consumed",
+        "Fitting_method": "nonlinear least squares (weighted)",
+        "Goodness_of_fit": "R2 = 0.981",
+        "Raw_data": "10.5281/zenodo.0000000",
+        "Comments": "ILLUSTRATIVE EXAMPLE - fabricated values. Same enzyme, crowded buffer.",
+        "Crowding_agent_other": "8000",
+        "parameters": [
+          {
+            "Parameter": "kcat",
+            "Rate_law": "irreversible Michaelis-Menten",
+            "Value": "210",
+            "Unit": "s^-1",
+            "Uncertainty_type": "standard deviation (SD)",
+            "Uncertainty_value": "30"
+          }
+        ],
+        "n_biological_replicates": "3",
+        "n_technical_replicates": "14",
+        "Fitting_software": "GraphPad Prism 10.2"
+      }
+    ]
+  },
+  "vocab_desc": {
+    "parameter": {
+      "Km": "substrate concentration at half-maximal rate",
+      "kcat": "turnover number: max number of conversions per enzyme per second",
+      "kcat/Km": "catalytic efficiency; second-order rate constant at low substrate",
+      "Vmax": "maximal rate at saturating substrate, for a stated enzyme concentration or per mg protein",
+      "Kd": "equilibrium dissociation constant of a binding step",
+      "Ki": "inhibition constant for an inhibitor",
+      "Hill coefficient": "steepness of a sigmoidal response; cooperativity",
+      "k_on": "second-order association rate constant",
+      "k_off": "first-order dissociation rate constant",
+      "IC50": "inhibitor concentration giving half-maximal inhibition, condition-dependent",
+      "Keq": "equilibrium constant of the reaction",
+      "k_obs": "observed pseudo-first-order rate constant from a single trace",
+      "k_inact": "maximal inactivation rate of an irreversible inhibitor",
+      "Ksi (substrate inhibition)": "substrate concentration at which inhibition sets in",
+      "EC50": "effector concentration giving half-maximal activation",
+      "other": "a parameter not listed here",
+      "Ka": "equilibrium association constant; the reciprocal of Kd",
+      "Critical concentration (Cc)": "monomer concentration above which polymers or filaments form",
+      "Elongation rate": "growth rate of a filament or polymer end",
+      "Persistence length": "bending stiffness of a filament, expressed as a length",
+      "Mean filament length": "average length of the polymers or filaments formed",
+      "Binding stoichiometry": "partner or ligand molecules bound per protein",
+      "S0.5": "substrate concentration at half-maximal rate for sigmoidal (non-Michaelis-Menten) kinetics",
+      "Saturation ratio (Rs)": "ratio of substrate concentrations giving 90 % and 10 % of Vmax; 81 for Michaelis-Menten kinetics"
+    },
+    "rate_law": {
+      "mass action": "rate proportional to reactant concentration; no saturation",
+      "irreversible Michaelis-Menten": "v = Vmax[S]/(Km+[S]); reverse reaction ignored",
+      "Michaelis-Menten with substrate inhibition": "adds a term for rate loss at excess substrate",
+      "Hill equation": "sigmoidal response; the exponent reports cooperativity",
+      "competitive inhibition": "inhibitor raises apparent Km, Vmax unchanged",
+      "reversible Michaelis-Menten": "includes product binding and the reverse reaction",
+      "linear initial-rate (model-free)": "slope of the early progress curve, no model assumed",
+      "single-exponential": "one relaxation phase, yielding k_obs",
+      "non-competitive inhibition": "inhibitor lowers Vmax, apparent Km unchanged",
+      "uncompetitive inhibition": "inhibitor binds only the enzyme-substrate complex",
+      "mixed inhibition": "inhibitor affects both Km and Vmax",
+      "ping-pong bi-bi": "first product leaves before the second substrate binds",
+      "ordered bi-bi": "two substrates bind in a fixed order",
+      "random bi-bi": "two substrates bind in either order",
+      "convenience kinetics": "generic reversible law used for network models",
+      "double-exponential": "two resolvable relaxation phases",
+      "Goldman-Hodgkin-Katz": "flux of a charged solute across a membrane potential",
+      "other": "a model not listed here",
+      "not applicable": "the parameter is not defined by a kinetic model, e.g. a length"
+    },
+    "uncertainty": {
+      "standard deviation (SD)": "spread of the replicate values",
+      "standard error of the mean (SEM)": "SD divided by the square root of n",
+      "asymptotic standard error from fit": "from the covariance matrix of the fit, not from replicates",
+      "95% confidence interval": "interval containing the true value within 95% of the repeats",
+      "bootstrap 95% CI": "interval obtained by resampling the data",
+      "range (min-max)": "lowest and highest values observed",
+      "68% confidence interval": "roughly one standard error either side",
+      "Bayesian 95% credible interval": "interval holding 95% of the posterior",
+      "not determined": "no uncertainty estimate available",
+      "other": "an estimate not listed here"
+    },
+    "other_tag": {
+      "none": "no protease site or additional tag",
+      "TEV": "ENLYFQ/G site, cleaved by TEV protease",
+      "HRV3C": "LEVLFQ/GP site, cleaved by HRV 3C protease",
+      "Thrombin": "LVPR/GS site",
+      "Factor Xa": "IEGR/ site",
+      "Enterokinase": "DDDDK/ site",
+      "SUMO": "SUMO fusion, cleaved by Ulp1",
+      "other": "a site or tag not listed here"
+    },
+    "protein_class": {
+      "enzyme": "catalyses a chemical reaction",
+      "transporter": "moves a solute across a membrane; channels included",
+      "binding protein or receptor": "binds a ligand without converting it",
+      "structural protein": "cytoskeletal, scaffolding or membrane-shaping protein",
+      "other": "a class not listed here"
+    },
+    "eq_direction": {
+      "forward": "approached from the substrates, or from the free components for binding",
+      "reverse": "approached from the products, or from the complex for binding",
+      "both directions": "the same value reached from both sides",
+      "other": "a procedure not listed here"
+    },
+    "inhibition": {
+      "not applicable": "no inhibitor or effector present",
+      "competitive": "binds the free enzyme; raises apparent Km",
+      "non-competitive": "binds enzyme and enzyme-substrate complex equally; lowers Vmax",
+      "uncompetitive": "binds only the enzyme-substrate complex",
+      "mixed": "affects both Km and Vmax",
+      "allosteric": "binds a site other than the active site",
+      "irreversible": "inactivates the enzyme covalently or permanently",
+      "tight-binding": "inhibitor concentration comparable to enzyme concentration; free inhibitor depleted",
+      "slow-binding (time-dependent)": "inhibition develops over time after mixing",
+      "activation": "the effector increases activity",
+      "not determined": "mechanism not established",
+      "other": "a mechanism not listed here"
+    }
+  },
+  "filters": [
+    {
+      "field": "Unit",
+      "on": "Parameter",
+      "map": {
+        "Km": [
+          "µM",
+          "mM",
+          "nM",
+          "M",
+          "pM"
+        ],
+        "Ki": [
+          "µM",
+          "mM",
+          "nM",
+          "M",
+          "pM"
+        ],
+        "Kd": [
+          "µM",
+          "mM",
+          "nM",
+          "M",
+          "pM"
+        ],
+        "IC50": [
+          "µM",
+          "mM",
+          "nM",
+          "M",
+          "pM"
+        ],
+        "EC50": [
+          "µM",
+          "mM",
+          "nM",
+          "M",
+          "pM"
+        ],
+        "Ksi (substrate inhibition)": [
+          "µM",
+          "mM",
+          "nM",
+          "M",
+          "pM"
+        ],
+        "Ka": [
+          "µM^-1",
+          "mM^-1",
+          "M^-1"
+        ],
+        "kcat": [
+          "s^-1"
+        ],
+        "k_off": [
+          "s^-1"
+        ],
+        "k_obs": [
+          "s^-1"
+        ],
+        "k_inact": [
+          "s^-1"
+        ],
+        "kcat/Km": [
+          "M^-1 s^-1",
+          "µM^-1 s^-1",
+          "mM^-1 s^-1"
+        ],
+        "k_on": [
+          "M^-1 s^-1",
+          "µM^-1 s^-1",
+          "mM^-1 s^-1"
+        ],
+        "Vmax": [
+          "µM s^-1",
+          "M s^-1",
+          "µmol min^-1 mg^-1",
+          "nmol s^-1 mg^-1"
+        ],
+        "Hill coefficient": [
+          "dimensionless"
+        ],
+        "Keq": [
+          "dimensionless",
+          "M",
+          "mM",
+          "µM"
+        ],
+        "Critical concentration (Cc)": [
+          "µM",
+          "mM",
+          "nM",
+          "M",
+          "pM"
+        ],
+        "Elongation rate": [
+          "subunits s^-1",
+          "µm min^-1"
+        ],
+        "Persistence length": [
+          "nm",
+          "µm"
+        ],
+        "Mean filament length": [
+          "nm",
+          "µm"
+        ],
+        "Binding stoichiometry": [
+          "dimensionless"
+        ],
+        "S0.5": [
+          "µM",
+          "mM",
+          "nM",
+          "M",
+          "pM"
+        ],
+        "Saturation ratio (Rs)": [
+          "dimensionless"
+        ]
+      }
+    },
+    {
+      "field": "Rate_law",
+      "on": "Parameter",
+      "map": {
+        "Km": [
+          "irreversible Michaelis-Menten",
+          "reversible Michaelis-Menten",
+          "Michaelis-Menten with substrate inhibition",
+          "Hill equation",
+          "ping-pong bi-bi",
+          "ordered bi-bi",
+          "random bi-bi",
+          "convenience kinetics",
+          "mass action"
+        ],
+        "kcat": [
+          "irreversible Michaelis-Menten",
+          "reversible Michaelis-Menten",
+          "Michaelis-Menten with substrate inhibition",
+          "Hill equation",
+          "ping-pong bi-bi",
+          "ordered bi-bi",
+          "random bi-bi",
+          "convenience kinetics",
+          "mass action"
+        ],
+        "kcat/Km": [
+          "irreversible Michaelis-Menten",
+          "reversible Michaelis-Menten",
+          "Michaelis-Menten with substrate inhibition",
+          "Hill equation",
+          "ping-pong bi-bi",
+          "ordered bi-bi",
+          "random bi-bi",
+          "convenience kinetics",
+          "mass action"
+        ],
+        "Vmax": [
+          "irreversible Michaelis-Menten",
+          "reversible Michaelis-Menten",
+          "Michaelis-Menten with substrate inhibition",
+          "Hill equation",
+          "ping-pong bi-bi",
+          "ordered bi-bi",
+          "random bi-bi",
+          "convenience kinetics",
+          "mass action"
+        ],
+        "Hill coefficient": [
+          "Hill equation"
+        ],
+        "Ki": [
+          "competitive inhibition",
+          "non-competitive inhibition",
+          "uncompetitive inhibition",
+          "mixed inhibition",
+          "irreversible Michaelis-Menten"
+        ],
+        "IC50": [
+          "competitive inhibition",
+          "non-competitive inhibition",
+          "uncompetitive inhibition",
+          "mixed inhibition",
+          "irreversible Michaelis-Menten"
+        ],
+        "EC50": [
+          "competitive inhibition",
+          "non-competitive inhibition",
+          "uncompetitive inhibition",
+          "mixed inhibition",
+          "irreversible Michaelis-Menten"
+        ],
+        "Kd": [
+          "mass action",
+          "single-exponential",
+          "double-exponential",
+          "linear initial-rate (model-free)"
+        ],
+        "Ka": [
+          "mass action",
+          "single-exponential",
+          "double-exponential",
+          "linear initial-rate (model-free)"
+        ],
+        "k_on": [
+          "mass action",
+          "single-exponential",
+          "double-exponential",
+          "linear initial-rate (model-free)"
+        ],
+        "k_off": [
+          "mass action",
+          "single-exponential",
+          "double-exponential",
+          "linear initial-rate (model-free)"
+        ],
+        "k_obs": [
+          "mass action",
+          "single-exponential",
+          "double-exponential",
+          "linear initial-rate (model-free)"
+        ],
+        "k_inact": [
+          "mass action",
+          "single-exponential",
+          "double-exponential",
+          "linear initial-rate (model-free)"
+        ],
+        "Keq": [
+          "mass action",
+          "reversible Michaelis-Menten"
+        ],
+        "Critical concentration (Cc)": [
+          "mass action",
+          "not applicable"
+        ],
+        "Elongation rate": [
+          "mass action",
+          "linear initial-rate (model-free)",
+          "not applicable"
+        ],
+        "Persistence length": [
+          "not applicable"
+        ],
+        "Mean filament length": [
+          "not applicable"
+        ],
+        "Binding stoichiometry": [
+          "mass action",
+          "not applicable"
+        ],
+        "S0.5": [
+          "Hill equation"
+        ],
+        "Saturation ratio (Rs)": [
+          "Hill equation",
+          "irreversible Michaelis-Menten"
+        ]
+      }
+    }
+  ],
+  "legacy_values": {
+    "uM": "µM",
+    "ug mL^-1": "µg mL^-1",
+    "uM^-1": "µM^-1",
+    "uM^-1 s^-1": "µM^-1 s^-1",
+    "uM s^-1": "µM s^-1"
+  },
+  "equilibrium_rule": {
+    "parameters": [
+      "Keq"
+    ],
+    "binding_parameters": [
+      "Kd",
+      "Ka"
+    ],
+    "binding_formats": [
+      "equilibrium binding",
+      "competition binding"
+    ]
+  }
+}</script>
+<script>
+/* ==================== sequence tools ====================
+   Everything here runs in the browser: no network, no upload. A pasted
+   sequence or an attached GenBank file is read, checked and analysed
+   locally, and nothing leaves the page.                              */
+window.SEQ = (function(){
+  const esc = s => String(s==null?'':s).replace(/[&<>"]/g,
+    c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+  /* ----------------------------- cleaning ----------------------------- */
+  // FASTA headers, line numbers and spacing are stripped; everything else is kept and reported
+  function clean(text, alphabet){
+    const body = String(text||'').split(/\r?\n/).filter(l => !/^\s*[>;]/.test(l)).join('');
+    const raw = body.toUpperCase().replace(/[\s0-9*\-.]/g, '');
+    let seq = '', bad = {};
+    for (let i = 0; i < raw.length; i++){
+      const c = raw[i];
+      if (alphabet.indexOf(c) > -1) seq += c; else bad[c] = (bad[c]||0) + 1;
+    }
+    return { seq: seq, bad: Object.keys(bad) };
+  }
+  const AA_OK = 'ACDEFGHIKLMNPQRSTVWYUOBZXJ';
+  const NT_OK = 'ACGTURYSWKMBDHVN';
+  const cleanProtein = t => clean(t, AA_OK);
+  const cleanDNA = t => { const r = clean(t, NT_OK); r.seq = r.seq.replace(/U/g,'T'); return r; };
+  const looksLikeDNA = s => s.length > 0 && (s.match(/[ACGTUN]/g)||[]).length / s.length > 0.9;
+
+  /* --------------------------- protein ------------------------------- */
+  const AAW = {A:71.0788,R:156.1875,N:114.1038,D:115.0886,C:103.1388,E:129.1155,Q:128.1307,
+    G:57.0519,H:137.1411,I:113.1594,L:113.1594,K:128.1741,M:131.1926,F:147.1766,P:97.1167,
+    S:87.0782,T:101.1051,W:186.2132,Y:163.1760,V:99.1326,U:150.0379,O:237.3018};
+  const WATER = 18.01528;
+  // EMBOSS pKa set; other methods give slightly different pI values, so the method is named
+  const PKA = {nt:8.6, ct:3.6, K:10.8, R:12.5, H:6.5, D:3.9, E:4.1, C:8.5, Y:10.1};
+
+  function counts(seq){ const c={}; for (const a of seq) c[a]=(c[a]||0)+1; return c; }
+  function charge(c, pH){
+    const pos = (n,pk) => n/(1+Math.pow(10, pH-pk));
+    const neg = (n,pk) => -n/(1+Math.pow(10, pk-pH));
+    return pos(1,PKA.nt)+pos(c.K||0,PKA.K)+pos(c.R||0,PKA.R)+pos(c.H||0,PKA.H)+
+           neg(1,PKA.ct)+neg(c.D||0,PKA.D)+neg(c.E||0,PKA.E)+neg(c.C||0,PKA.C)+neg(c.Y||0,PKA.Y);
+  }
+  function pI(c){
+    let lo = 0, hi = 14;
+    for (let i = 0; i < 80; i++){ const mid = (lo+hi)/2; if (charge(c, mid) > 0) lo = mid; else hi = mid; }
+    return (lo+hi)/2;
+  }
+  function protein(text){
+    const r = cleanProtein(text);
+    const s = r.seq;
+    const out = { seq: s, len: s.length, bad: r.bad, unknown: 0 };
+    if (!s.length) return out;
+    const c = counts(s);
+    let mw = WATER, unknown = 0;
+    for (const a of s){ if (AAW[a] != null) mw += AAW[a]; else unknown++; }
+    out.unknown = unknown;
+    out.mw = mw;
+    out.mwText = (mw/1000).toFixed(2) + ' kDa (' + Math.round(mw) + ' Da)' +
+                 (unknown ? ', ' + unknown + ' residue' + (unknown>1?'s':'') + ' of undefined mass excluded' : '');
+    out.pi = pI(c);
+    out.piText = out.pi.toFixed(2) + ' (EMBOSS pKa values)';
+    const nC = c.C||0;
+    const eRed = 5500*(c.W||0) + 1490*(c.Y||0);
+    const eOx = eRed + 125*Math.floor(nC/2);
+    out.e280 = eRed;
+    out.eText = eRed.toLocaleString('en-US') + ' M^-1 cm^-1 (all Cys reduced)' +
+      (nC >= 2 ? '; ' + eOx.toLocaleString('en-US') + ' M^-1 cm^-1 if all ' + nC + ' Cys form cystines' : '');
+    out.a280 = eRed ? (eRed/mw).toFixed(3) : '0';
+    out.counts = c;
+    return out;
+  }
+
+  /* ----------------------------- DNA --------------------------------- */
+  const COMP = {A:'T',C:'G',G:'C',T:'A',R:'Y',Y:'R',S:'S',W:'W',K:'M',M:'K',B:'V',V:'B',D:'H',H:'D',N:'N'};
+  const rc = s => s.split('').reverse().map(c => COMP[c]||'N').join('');
+  const CODON = (function(){
+    const B = 'TCAG', AAS = 'FFLLSSSSYY**CC*WLLLLPPPPHHQQRRRRIIIMTTTTNNKKSSRRVVVVAAAADDEEGGGG';
+    const t = {}; let i = 0;
+    for (const a of B) for (const b of B) for (const c of B) t[a+b+c] = AAS[i++];
+    return t;
+  })();
+  function translate(s){
+    let p = '';
+    for (let i = 0; i + 3 <= s.length; i += 3){ const a = CODON[s.substr(i,3)]; p += (a || 'X'); }
+    return p;
+  }
+  const mismatches = (s, i, pat, cap) => {
+    let m = 0;
+    for (let j = 0; j < pat.length; j++){ if (s[i+j] !== pat[j]){ m++; if (m > cap) return m; } }
+    return m;
+  };
+
+  // phage promoters: the last base of the consensus is the transcription start (+1)
+  const PROM = [
+    {name:'T7 promoter',  seq:'TAATACGACTCACTATAG', tss:17},
+    {name:'T3 promoter',  seq:'AATTAACCCTCACTAAAG', tss:17},
+    {name:'SP6 promoter', seq:'ATTTAGGTGACACTATAG', tss:17}
+  ];
+  function findPhagePromoters(s){
+    const hits = [];
+    PROM.forEach(p => {
+      for (let i = 0; i + p.seq.length <= s.length; i++){
+        const mm = mismatches(s, i, p.seq, 2);
+        if (mm <= 2) hits.push({name:p.name, start:i, end:i+p.seq.length, tss:i+p.tss, mm:mm, kind:'phage'});
+      }
+    });
+    hits.sort((a,b) => a.mm - b.mm || a.start - b.start);
+    const keep = [];
+    hits.forEach(h => { if (!keep.some(k => Math.abs(k.start - h.start) < 20)) keep.push(h); });
+    return keep;
+  }
+  // sigma70: -35 and -10 boxes with a 15-19 nt spacer; reported only as a possibility
+  function findSigma70(s){
+    const M35 = 'TTGACA', M10 = 'TATAAT';
+    let best = null;
+    for (let i = 0; i + 6 <= s.length; i++){
+      const a = mismatches(s, i, M35, 1);
+      if (a > 1) continue;
+      for (let sp = 15; sp <= 19; sp++){
+        const k = i + 6 + sp;
+        if (k + 6 > s.length) continue;
+        const b = mismatches(s, k, M10, 2);
+        if (b > 2) continue;
+        const score = a + b;
+        if (!best || score < best.score)
+          best = {name:'E. coli sigma70 promoter', kind:'sigma70', start:i, m35:i, m10:k,
+                  spacer:sp, score:score, mm:score, tss:k + 12, end:k + 6};
+      }
+    }
+    return best;
+  }
+  // Shine-Dalgarno: best match to AGGAGG in the 20 nt before the start codon
+  function findSD(s, atg){
+    const from = Math.max(0, atg - 20), win = s.slice(from, atg), target = 'AGGAGG';
+    let best = null;
+    for (let i = 0; i + 6 <= win.length; i++){
+      let m = 0;
+      for (let j = 0; j < 6; j++) if (win[i+j] === target[j]) m++;
+      if (m >= 4 && (!best || m > best.m || (m === best.m && i > best.i))) best = {i:i, m:m};
+    }
+    if (!best) return null;
+    const start = from + best.i;
+    return {seq: s.substr(start, 6), match: best.m, start: start, spacing: atg - (start + 6)};
+  }
+  const STARTS = ['ATG','GTG','TTG'];
+  function orfFrom(s, i){
+    for (let k = i; k + 3 <= s.length; k += 3){
+      const c = s.substr(k, 3);
+      if (c === 'TAA' || c === 'TAG' || c === 'TGA')
+        return {start:i, stop:k, codons:(k - i)/3, stopCodon:c, aa:translate(s.slice(i, k))};
+    }
+    return null;
+  }
+  // the ORF that belongs to the promoter is the first one after the start site;
+  // without a promoter, the longest one in the sequence. ATG wins over GTG and TTG,
+  // which otherwise open plenty of short ORFs that mean nothing.
+  function scanORF(s, tss, starts, min, allowNoStop){
+    let best = null;
+    for (let i = 0; i + 3 <= s.length; i++){
+      if (starts.indexOf(s.substr(i,3)) < 0) continue;
+      if (tss != null && (i < tss || i > tss + 500)) continue;
+      let o = orfFrom(s, i);
+      if (!o && allowNoStop){
+        const codons = Math.floor((s.length - i)/3);
+        if (codons >= min) o = {start:i, stop:null, codons:codons, stopCodon:null,
+                                aa:translate(s.slice(i, i + codons*3)), noStop:true};
+      }
+      if (!o || o.codons < min) continue;
+      o.startCodon = s.substr(i,3);
+      if (tss != null) return o;                 // the first one after the start site
+      if (!best || o.codons > best.codons) best = o;
+    }
+    return best;
+  }
+  function findORF(s, tss){
+    const min = tss != null ? 10 : 30;
+    // a truncated ATG reading frame beats a spurious GTG or TTG one
+    return scanORF(s, tss, ['ATG'], min, false) ||
+           scanORF(s, tss, ['ATG'], min, true) ||
+           scanORF(s, tss, STARTS, min, false);
+  }
+  const PAIR = {AT:1, TA:1, GC:1, CG:1, GT:1, TG:1};
+  function hairpinBefore(s, pos){
+    for (let L = 14; L >= 5; L--){
+      const cap = Math.floor(L/6);
+      for (let loop = 3; loop <= 9; loop++){
+        const st2 = pos - L, st1 = pos - L - loop - L;
+        if (st1 < 0) continue;
+        let bad = 0;
+        for (let k = 0; k < L; k++){
+          if (!PAIR[(s[st1+k]||'') + (s[st2+L-1-k]||'')]){ bad++; if (bad > cap) break; }
+        }
+        if (bad <= cap) return {start:st1, stem:L, loop:loop, mismatches:bad};
+      }
+    }
+    return null;
+  }
+  const KNOWN_TERM = [
+    {name:'T7 terminator', core:'CCTCTAAACGGGTCTTGAGGGG'},
+    {name:'rrnB T1 terminator', core:'AAAGGCTCAGTCGAAAGACTGGGCCTTTCGTTTT'}
+  ];
+  function findTerminator(s, from){
+    for (const t of KNOWN_TERM){
+      for (let i = 0; i + t.core.length <= s.length; i++)
+        if (mismatches(s, i, t.core, 2) <= 2) return {name:t.name, start:i, known:true};
+    }
+    const end = Math.min(s.length, (from || 0) + 1200);
+    for (let i = (from || 0); i < end - 4; i++){
+      if (s.substr(i,4) !== 'TTTT') continue;
+      let run = 0; while (s[i+run] === 'T') run++;
+      for (let gap = 0; gap <= 6; gap++){
+        const hp = hairpinBefore(s, i - gap);
+        if (hp) return {name:'possible Rho-independent terminator', start:hp.start,
+                        stem:hp.stem, loop:hp.loop, polyT:run, known:false};
+      }
+    }
+    return null;
+  }
+
+  /* -------------------- analysis of one template ---------------------- */
+  function analyse(text){
+    const c = cleanDNA(text);
+    const out = {seq:c.seq, len:c.seq.length, bad:c.bad, strand:'+', notes:[]};
+    if (!c.seq.length) return out;
+    let s = c.seq;
+    let prom = findPhagePromoters(s)[0] || null;
+    if (!prom){                                   // the construct may be given in the other orientation
+      const r = rc(s), pr = findPhagePromoters(r)[0];
+      if (pr){ s = r; prom = pr; out.strand = '-'; out.notes.push('The modules were found on the reverse complement of the pasted sequence.'); }
+    }
+    if (!prom) prom = findSigma70(s);
+    if (!prom && out.strand === '+'){
+      const r = rc(s), pr = findSigma70(r);
+      if (pr){ s = r; prom = pr; out.strand = '-'; out.notes.push('The modules were found on the reverse complement of the pasted sequence.'); }
+    }
+    out.work = s;
+    out.promoter = prom;
+    const orf = findORF(s, prom ? prom.tss : null) || findORF(s, null);
+    out.orf = orf;
+    if (orf){
+      out.sd = findSD(s, orf.start);
+      if (prom && orf.start >= prom.tss) out.utr5 = orf.start - prom.tss;
+      out.protein = protein(orf.aa);
+      // without a stop codon there is nothing downstream to call a terminator
+      out.terminator = orf.noStop ? null : findTerminator(s, orf.stop + 3);
+    } else {
+      out.terminator = findTerminator(s, 0);
+    }
+    return out;
+  }
+
+  /* ------------------------- GenBank reader --------------------------- */
+  // handles GenBank/ApE (.gb, .gbk, .ape), FASTA and plain sequence text
+  function parseGenBank(text){
+    const t = String(text||'');
+    if (!/^LOCUS\s/m.test(t)){
+      const c = cleanDNA(t);
+      return {seq:c.seq, features:[], name:'', topology:'', fromGenBank:false};
+    }
+    const out = {seq:'', features:[], name:'', topology:'', definition:'', fromGenBank:true};
+    const loc = t.match(/^LOCUS\s+(\S+)\s+(\d+)\s+bp(.*)$/m);
+    if (loc){ out.name = loc[1]; out.topology = /circular/i.test(loc[3]) ? 'circular' : 'linear'; }
+    const def = t.match(/^DEFINITION\s+([\s\S]*?)(?=^\S)/m);
+    if (def) out.definition = def[1].replace(/\s+/g,' ').trim();
+    const org = t.indexOf('\nORIGIN');
+    const featStart = t.indexOf('\nFEATURES');
+    if (featStart > -1){
+      const block = t.slice(featStart, org > -1 ? org : t.length).split(/\r?\n/);
+      let cur = null;
+      block.forEach(line => {
+        const head = line.match(/^ {5}(\S+)\s+(\S.*)$/);
+        if (head){
+          cur = {type:head[1], location:head[2].trim(), labels:{}};
+          out.features.push(cur);
+          return;
+        }
+        const qual = line.match(/^ {21}\/(\w+)=?"?([^"]*)"?/);
+        if (qual && cur) cur.labels[qual[1]] = (cur.labels[qual[1]] ? cur.labels[qual[1]] + ' ' : '') + qual[2];
+      });
+    }
+    if (org > -1) out.seq = cleanDNA(t.slice(org).replace(/^\s*ORIGIN.*$/m,'')).seq;
+    out.features.forEach(f => {
+      const m = (f.location||'').match(/(\d+)\.\.(\d+)/);
+      if (m){ f.start = parseInt(m[1],10) - 1; f.end = parseInt(m[2],10); }
+      f.complement = /complement/i.test(f.location||'');
+      f.name = f.labels.label || f.labels.gene || f.labels.product || f.labels.note || '';
+    });
+    return out;
+  }
+
+  return { esc:esc, clean:clean, cleanProtein:cleanProtein, cleanDNA:cleanDNA, looksLikeDNA:looksLikeDNA,
+           protein:protein, translate:translate, rc:rc, analyse:analyse, parseGenBank:parseGenBank };
+})();
+</script>
+<script>
+/* ==================== drop-downs: shared behaviour ====================
+   Every drop-down on the sheet, whether built from a native <select> or
+   by the form itself, follows the same rules: one list open at a time,
+   the list opens upwards when the bottom bar would cover it, options are
+   announced through aria-activedescendant and never take the tab focus,
+   and the list closes when focus leaves it.                            */
+(function(){
+  let seq = 0;
+  window.comboId = () => 'cbx' + (++seq);
+  // one list open at a time
+  window.closeOtherPops = keep => {
+    document.querySelectorAll('.combo-pop:not([hidden])').forEach(p => { if (p !== keep && p._close) p._close(); });
+  };
+  // open upwards when the space below, minus the fixed bar, is too small
+  window.placePop = (btn, pop) => {
+    pop.classList.remove('up'); pop.style.maxHeight = '';
+    const r = btn.getBoundingClientRect();
+    const bar = document.querySelector('.bar');
+    const barTop = bar && getComputedStyle(bar).position === 'fixed' ? bar.getBoundingClientRect().top : window.innerHeight;
+    const below = barTop - r.bottom - 8, above = r.top - 8;
+    const want = Math.min(pop.scrollHeight || 300, 300);
+    if (below < want && above > below){
+      pop.classList.add('up');
+      pop.style.maxHeight = Math.max(120, Math.min(300, above)) + 'px';
+    } else {
+      pop.style.maxHeight = Math.max(120, Math.min(300, below)) + 'px';
+    }
+  };
+  // a click outside closes whatever list is open; one listener for the whole page
+  document.addEventListener('click', e => {
+    document.querySelectorAll('.combo-pop:not([hidden])').forEach(p => {
+      if (!p.parentNode.contains(e.target) && p._close) p._close();
+    });
+  });
+})();
+
+/* ==================== native <select> -> SCRD 2 drop-down ====================
+   Gives every native <select> the same drop-down as SCRD 2: a button showing
+   the chosen value and a list with a rule under each option. The <select>
+   stays in the page, hidden, and remains the source of truth, so the code
+   that reads it, sets .value on it or listens for 'change' works unchanged. */
+(function(){
+  const VALUE = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value');
+  const escT = s => String(s == null ? '' : s).replace(/[&<>"]/g,
+    c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+  function upgrade(sel){
+    if (sel._combo || !sel.parentNode) return sel._combo;
+    const listId = comboId() + '-list';
+    const root = document.createElement('div');
+    root.className = 'combo' + (sel.classList.contains('numsel') ? ' combo-num' : '');
+    const btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'combo-btn';
+    btn.setAttribute('role', 'combobox');
+    btn.setAttribute('aria-haspopup', 'listbox');
+    btn.setAttribute('aria-expanded', 'false');
+    btn.setAttribute('aria-controls', listId);
+    btn.innerHTML = '<span class="combo-val"></span><span class="caret" aria-hidden="true">&#9662;</span>';
+    const pop = document.createElement('div');
+    pop.className = 'combo-pop'; pop.hidden = true; pop.id = listId;
+    pop.setAttribute('role', 'listbox');
+
+    // the list is named after the label of the field it belongs to
+    const q = sel.id ? 'label[for="' + (window.CSS && CSS.escape ? CSS.escape(sel.id) : sel.id) + '"]' : null;
+    let lab = q ? ((sel.parentNode && sel.parentNode.querySelector(q)) || document.querySelector(q)) : null;
+    if (!lab && sel.closest('label')) lab = sel.closest('label');
+    if (lab){
+      if (!lab.id) lab.id = listId + '-lbl';
+      pop.setAttribute('aria-labelledby', lab.id);
+    } else if (sel.getAttribute('aria-label')){
+      pop.setAttribute('aria-label', sel.getAttribute('aria-label'));
+      btn.setAttribute('aria-label', sel.getAttribute('aria-label'));
+    }
+    ['aria-describedby', 'aria-required', 'aria-invalid'].forEach(a => {
+      if (sel.hasAttribute(a)) btn.setAttribute(a, sel.getAttribute(a));
+    });
+
+    // the visible button takes over the id, so <label for> and getElementById().focus() land on it
+    if (sel.id){ btn.id = sel.id; sel.removeAttribute('id'); }
+    sel.parentNode.insertBefore(root, sel);
+    root.appendChild(btn); root.appendChild(pop); root.appendChild(sel);
+    sel.hidden = true; sel.tabIndex = -1;
+
+    let active = -1, rows = [];
+    const opts = () => Array.prototype.filter.call(sel.options, o => o.value !== '');
+
+    function paint(){
+      const v = VALUE.get.call(sel);
+      const o = sel.selectedIndex > -1 ? sel.options[sel.selectedIndex] : null;
+      btn.querySelector('.combo-val').textContent = v ? (o ? o.textContent : v) : 'select…';
+      btn.classList.toggle('empty', !v);
+      btn.classList.toggle('off', sel.disabled);
+      btn.setAttribute('aria-disabled', sel.disabled ? 'true' : 'false');
+    }
+    function build(){
+      const cur = VALUE.get.call(sel);
+      pop.innerHTML = '';
+      rows = opts().map((o, i) => {
+        const b = document.createElement('div');
+        b.className = 'opt'; b.setAttribute('role', 'option'); b.id = listId + '-' + i;
+        b.dataset.value = o.value;
+        b.setAttribute('aria-selected', o.value === cur ? 'true' : 'false');
+        if (o.value === cur) b.classList.add('sel');
+        const d = o.dataset.desc || o.title || '';
+        b.innerHTML = '<span class="opt-name">' + escT(o.textContent) + '</span>' +
+                      (d ? '<span class="opt-desc">' + escT(d) + '</span>' : '');
+        b.addEventListener('click', () => choose(o.value));
+        pop.appendChild(b);
+        return b;
+      });
+    }
+    function open(){
+      if (sel.disabled) return;
+      closeOtherPops(pop);
+      build(); pop.hidden = false; btn.setAttribute('aria-expanded', 'true');
+      placePop(btn, pop);
+      active = rows.findIndex(r => r.classList.contains('sel'));
+      if (active < 0) active = 0;
+      mark();
+    }
+    function close(){
+      pop.hidden = true; btn.setAttribute('aria-expanded', 'false'); active = -1;
+      btn.removeAttribute('aria-activedescendant');
+    }
+    function mark(){
+      rows.forEach((r, i) => r.classList.toggle('on', i === active));
+      if (rows[active]){
+        btn.setAttribute('aria-activedescendant', rows[active].id);
+        if (rows[active].scrollIntoView) rows[active].scrollIntoView({block: 'nearest'});
+      } else btn.removeAttribute('aria-activedescendant');
+    }
+    function choose(v){
+      const changed = VALUE.get.call(sel) !== v;
+      close(); btn.focus();
+      if (changed){
+        VALUE.set.call(sel, v);
+        paint();
+        sel.dispatchEvent(new Event('input', {bubbles: true}));
+        sel.dispatchEvent(new Event('change', {bubbles: true}));
+      }
+    }
+    // the options never take focus, so the keyboard stays on the button
+    pop.addEventListener('mousedown', e => e.preventDefault());
+    root.addEventListener('focusout', e => { if (!root.contains(e.relatedTarget)) close(); });
+    btn.addEventListener('click', () => pop.hidden ? open() : close());
+    btn.addEventListener('keydown', e => {
+      if (pop.hidden){
+        if (e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' '){ e.preventDefault(); open(); }
+        return;
+      }
+      if (e.key === 'ArrowDown'){ e.preventDefault(); active = Math.min(active + 1, rows.length - 1); mark(); }
+      else if (e.key === 'ArrowUp'){ e.preventDefault(); active = Math.max(active - 1, 0); mark(); }
+      else if (e.key === 'Home'){ e.preventDefault(); active = 0; mark(); }
+      else if (e.key === 'End'){ e.preventDefault(); active = rows.length - 1; mark(); }
+      else if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); if (rows[active]) choose(rows[active].dataset.value); }
+      else if (e.key === 'Escape'){ e.preventDefault(); e.stopPropagation(); close(); }
+      else if (e.key === 'Tab'){ close(); }
+      else if (e.key.length === 1){
+        const i = rows.findIndex(r => r.dataset.value.toLowerCase().indexOf(e.key.toLowerCase()) === 0);
+        if (i > -1){ active = i; mark(); }
+      }
+    });
+
+    // code elsewhere may set .value or .disabled directly; keep the button in step
+    Object.defineProperty(sel, 'value', {configurable: true,
+      get(){ return VALUE.get.call(this); },
+      set(v){ VALUE.set.call(this, v); paint(); }});
+    sel.focus = () => btn.focus();
+    new MutationObserver(paint).observe(sel, {attributes: true, childList: true, subtree: true});
+
+    pop._close = close;
+    sel._combo = {root: root, btn: btn, paint: paint};
+    paint();
+    return sel._combo;
+  }
+
+  function upgradeAll(scope){
+    (scope || document).querySelectorAll('select').forEach(upgrade);
+  }
+
+  // selects written later with innerHTML are picked up as they appear
+  new MutationObserver(muts => {
+    for (const m of muts) for (const n of m.addedNodes){
+      if (n.nodeType !== 1) continue;
+      if (n.tagName === 'SELECT') upgrade(n); else if (n.querySelector('select')) upgradeAll(n);
+    }
+  }).observe(document.documentElement, {childList: true, subtree: true});
+
+  window.upgradeSelect = upgrade;
+  window.upgradeSelects = upgradeAll;
+})();
+
+/* ==================== dialogs and undo ====================
+   window.confirm() is blocked in sandboxed frames and then silently answers
+   "no", so questions are asked in the page. A removal that can be undone is
+   done at once and offered back for ten seconds instead of being asked about. */
+(function(){
+  function el(html){ const d = document.createElement('div'); d.innerHTML = html; return d.firstElementChild; }
+  let modal, toast, toastTimer = null, toastUndo = null;
+  function ensure(){
+    if (modal) return;
+    modal = el('<div class="modal" hidden><div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="modal-t">' +
+      '<p id="modal-t"></p><div class="modal-btns"><button type="button" class="ghost" data-a="no">Cancel</button>' +
+      '<button type="button" class="go" data-a="yes">OK</button></div></div></div>');
+    toast = el('<div class="toast" role="status" aria-live="polite" hidden><span class="toast-t"></span>' +
+      '<button type="button" class="toast-undo">Undo</button></div>');
+    document.body.appendChild(modal); document.body.appendChild(toast);
+    toast.querySelector('.toast-undo').addEventListener('click', () => {
+      const f = toastUndo; hideToast(); if (f) f();
+    });
+  }
+  window.ask = (message, okLabel) => new Promise(resolve => {
+    ensure();
+    const back = document.activeElement;
+    modal.querySelector('#modal-t').textContent = message;
+    const yes = modal.querySelector('[data-a=yes]'), no = modal.querySelector('[data-a=no]');
+    yes.textContent = okLabel || 'OK';
+    modal.hidden = false;
+    no.focus();
+    function done(v){
+      modal.hidden = true;
+      yes.removeEventListener('click', onYes); no.removeEventListener('click', onNo);
+      modal.removeEventListener('keydown', onKey);
+      if (back && back.focus && document.contains(back)) back.focus();
+      resolve(v);
+    }
+    const onYes = () => done(true), onNo = () => done(false);
+    const onKey = e => {
+      if (e.key === 'Escape'){ e.preventDefault(); e.stopPropagation(); done(false); }
+      else if (e.key === 'Tab'){ e.preventDefault(); (document.activeElement === yes ? no : yes).focus(); }
+    };
+    yes.addEventListener('click', onYes); no.addEventListener('click', onNo);
+    modal.addEventListener('keydown', onKey);
+  });
+  function hideToast(){ if (toast) toast.hidden = true; clearTimeout(toastTimer); toastUndo = null; }
+  window.offerUndo = (message, undo) => {
+    ensure();
+    hideToast();
+    toast.querySelector('.toast-t').textContent = message;
+    toastUndo = undo;
+    toast.hidden = false;
+    toastTimer = setTimeout(hideToast, 10000);
+  };
+  // a short lock after a card is added or removed, so a double-click cannot hit the next card's button
+  let lockUntil = 0;
+  window.busy = () => Date.now() < lockUntil;
+  window.lockToolbar = () => {
+    lockUntil = Date.now() + 450;
+    document.body.classList.add('busy');
+    setTimeout(() => { if (!busy()) document.body.classList.remove('busy'); }, 470);
+  };
+})();
+
+/* ==================== aligned boxes ====================
+   A label that wraps to two lines pushes its box below the boxes beside it.
+   Each row of fields is measured, and the shorter label blocks are padded from
+   above so every box in a row starts at the same height, whatever the window
+   width, the label text or whether definitions are shown.                    */
+(function(){
+  const CTL = 'input:not([type=file]):not([type=checkbox]):not(.specify), textarea, .combo-btn, details, .lipids';
+  const HEAD = '.lbl, .flbl';
+  let queued = false;
+  const fieldsIn = g => Array.prototype.filter.call(
+    g.querySelectorAll(':scope > .f, :scope > .pairbox > .f, :scope > .lfield'), f => f.offsetParent);
+  function align(){
+    queued = false;
+    const groups = document.querySelectorAll('.grid, .row, .lgrid');
+    groups.forEach(g => fieldsIn(g).forEach(f => { const h = f.querySelector(HEAD); if (h) h.style.paddingTop = ''; }));
+    const plan = [];
+    groups.forEach(g => {
+      const rows = new Map();
+      fieldsIn(g).forEach(f => {
+        const h = f.querySelector(HEAD), c = f.querySelector(CTL);
+        if (!h || !c) return;
+        const fr = f.getBoundingClientRect();
+        const top = Math.round(fr.top);
+        if (!rows.has(top)) rows.set(top, []);
+        rows.get(top).push({h: h, off: c.getBoundingClientRect().top - fr.top});
+      });
+      rows.forEach(r => {
+        if (r.length < 2) return;
+        const max = Math.max.apply(null, r.map(x => x.off));
+        r.forEach(x => { if (max - x.off > 1) plan.push([x.h, max - x.off]); });
+      });
+    });
+    plan.forEach(p => { p[0].style.paddingTop = p[1] + 'px'; });
+  }
+  window.alignFields = () => { if (!queued){ queued = true; requestAnimationFrame(align); } };
+  // the open list, the tooltip and the undo bar change classes all the time and never move a box
+  const QUIET = '.combo-pop, #tip, .toast, .modal, .bar';
+  new MutationObserver(muts => {
+    if (muts.some(m => !(m.target.closest && m.target.closest(QUIET)))) window.alignFields();
+  }).observe(document.documentElement, {childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class']});
+  window.addEventListener('resize', window.alignFields);
+  window.addEventListener('load', window.alignFields);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(window.alignFields);
+})();
+</script>
+<script>
+const S = JSON.parse(document.getElementById('schema').textContent);
+const V = S.vocab;
+const DESC = S.vocab_desc || {};
+const SHEET = 'SCRD2';
+/* The sheets were renumbered on 30 Nov 2026: Genetic material and cell-free expression is now SCRD 1 and
+   Protein composition and activity SCRD 2 (they were the other way round).
+   Drafts saved before carry the old numbers in their tag and in Related datasheets;
+   they are read in the new numbering.                                              */
+const NUMBERING = 2;
+const renumberOld = s => str(s).replace(/(SCRD ?)([12])(?![0-9])/gi, (m, a, n) => a + (n === '1' ? '2' : '1'));
+const oldNumbering = d => !!d && typeof d === 'object' && !Array.isArray(d) && d._numbering !== NUMBERING;
+const sheetTag = d => oldNumbering(d) ? renumberOld(d._sheet) : str(d._sheet);
+function renumberBlock(d, block, notes){
+  const b = d && d[block];
+  if (!oldNumbering(d) || !b || typeof b !== 'object' || Array.isArray(b)) return;
+  ['Unique_identifier', 'Related_datasheets'].forEach(k => {
+    if (typeof b[k] !== 'string' || !/SCRD ?[12](?![0-9])/i.test(b[k])) return;
+    const nv = renumberOld(b[k]);
+    if (k === 'Related_datasheets' && notes) notes.fixed.push('Related datasheets: "' + b[k] + '" read as "' + nv + '" (new SCRD numbering)');
+    b[k] = nv;
+  });
+}
+
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const has = (o, k) => o != null && Object.prototype.hasOwnProperty.call(o, k);
+// every value in the state is a string; a number or a boolean from a draft is converted on the way in
+const str = v => v == null ? '' : typeof v === 'string' ? v
+  : (typeof v === 'number' || typeof v === 'boolean') ? String(v) : '';
+const val = (scope, key) => str(scope && scope[key]).trim();
+
+const state = { enzyme:{}, measurements:[] };
+let pid = 0;
+let dirty = false;                // edits since the sheet was last saved or loaded
+// the Parameter group repeats inside a measurement; everything else is stated once
+const PGROUP = S.measurement.findIndex(f => f.group && f.repeat);
+const PEND = (() => { for (let k = PGROUP+1; k < S.measurement.length; k++)
+                        if (S.measurement[k].group) return k; return S.measurement.length; })();
+const PARAM_FIELDS = S.measurement.slice(PGROUP+1, PEND);
+const PARAM_KEYS = PARAM_FIELDS.filter(f=>f.key).map(f=>f.key);
+const MEAS_FIELDS = S.measurement.filter((f,i) => i < PGROUP || i >= PEND);
+function scopeFor(scopeKey){
+  if (scopeKey === 'enz') return state.enzyme;
+  const bits = scopeKey.split(':');
+  const m = state.measurements.find(x => x._id === bits[0]);
+  if (!m) return null;
+  return bits[1] ? (m.parameters||[]).find(x => x._pid === bits[1]) : m;
+}
+const controls = {};              // scopeKey -> { fieldKey: api }
+let mid = 0;
+
+const isOther = v => v === 'other';
+const disp = f => f.display || (f.label || '').replace(/_/g, ' ');
+function todayISO(){
+  const d = new Date(), p = n => String(n).padStart(2,'0');
+  return d.getFullYear() + '-' + p(d.getMonth()+1) + '-' + p(d.getDate());
+}
+// which values open a free-text box, and what it asks for
+function specPrompt(f, v){
+  if (!v) return null;
+  if (f.specify_values && has(f.specify_values, v)) return f.specify_values[v];
+  if (isOther(v)) return 'Specify — this wording goes into the sheet';
+  return null;
+}
+function touch(){
+  dirty = true;
+  const st = $('#up-status');
+  if (st && st.textContent && !st.classList.contains('err')) setStatus('#up-status', '');
+}
+function stripPrefix(p, v){
+  let s = str(v).trim();
+  const P = p.toUpperCase();
+  while (s.toUpperCase().indexOf(P) === 0) s = s.slice(p.length).trim();
+  return s;
+}
+const out = (scope, key, f) => {
+  const v = val(scope, key);
+  if (f && f.prefix){ const s = stripPrefix(f.prefix, v); return s ? f.prefix + s : ''; }
+  const prompt = f ? specPrompt(f, v) : (isOther(v) ? 'other' : null);
+  if (!prompt) return v;
+  const spec = val(scope, key + '_other');
+  if (!spec) return isOther(v) ? '' : v;          // "other" with nothing typed is missing
+  return v + ': ' + spec;
+};
+const fieldByKey = {};
+(S.enzyme || []).concat(S.measurement || []).forEach(f => { if (f.key) fieldByKey[f.key] = f; });
+const outk = (scope, key) => out(scope, key, fieldByKey[key]);
+// the protein class decides which boxes are required, and what the grey example shows
+function reqOf(f){
+  const o = f.req_by_class && f.req_by_class[val(state.enzyme, 'Protein_class')];
+  return o || f.req;
+}
+function phFor(f){
+  const o = f.placeholder_by_class && f.placeholder_by_class[val(state.enzyme, 'Protein_class')];
+  return o || f.placeholder || '';
+}
+
+// equilibrium boxes belong to Keq, and to Kd or Ka from an equilibrium-binding assay
+function parentOf(p){ return state.measurements.find(m => (m.parameters||[]).indexOf(p) > -1) || {}; }
+function visible(f, scope){
+  if (!f.show_when || !scope) return true;
+  if (f.show_when.rule === 'equilibrium'){
+    const R = S.equilibrium_rule || {}, par = val(scope, 'Parameter');
+    if ((R.parameters||[]).indexOf(par) > -1) return true;
+    return (R.binding_parameters||[]).indexOf(par) > -1 &&
+           (R.binding_formats||[]).indexOf(val(parentOf(scope), 'Assay_format')) > -1;
+  }
+  return true;
+}
+function applyParamVis(mkey){
+  const m = state.measurements.find(x => x._id === mkey);
+  if (!m) return;
+  (m.parameters||[]).forEach(p => {
+    const ctl = controls[mkey + ':' + p._pid] || {};
+    PARAM_FIELDS.forEach(f => { if (f.show_when && ctl[f.key] && ctl[f.key].wrap) ctl[f.key].wrap.hidden = !visible(f, p); });
+  });
+}
+function filterFor(key){
+  return (S.filters||[]).filter(f => f.field === key)[0] || null;
+}
+
+/* ============================ numbers ============================
+   A decimal comma is read as a decimal point. Anything else that is
+   not a plain number is refused with a message, rather than being
+   read as far as it goes ("33,3" as 33, "50abc" as 50).           */
+const NUM_RE = /^[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?$/;
+function readNum(s){
+  const raw = str(s).trim();
+  if (!raw) return {empty:true, ok:false, n:NaN, text:''};
+  let t = raw.replace(/−/g, '-').replace(/\s+/g, '');
+  if (/^[+-]?[1-9]\d{0,2},\d{3}$/.test(t))
+    return {ok:false, n:NaN, text:raw, msg:'"' + raw + '" could mean ' + t.replace(',', '.') + ' or ' + t.replace(',', '') +
+            '; use a point for decimals and no thousands separator'};
+  if (t.indexOf(',') > -1 && t.indexOf(',') === t.lastIndexOf(',') && t.indexOf('.') < 0) t = t.replace(',', '.');
+  if (!NUM_RE.test(t)) return {ok:false, n:NaN, text:raw, msg:'"' + raw + '" is not a number'};
+  return {ok:true, n:parseFloat(t), text:t};
+}
+const numOf = s => { const r = readNum(s); return r.ok ? r.n : NaN; };
+// a number typed with a decimal comma is rewritten with a point when the box is left
+function tidyNum(s){ const r = readNum(s); return r.ok ? r.text : str(s); }
+const fin = Number.isFinite;
+function sig(x, n){
+  if (!fin(x)) return '';
+  if (x === 0) return '0';
+  const d = Math.max(0, Math.min(6, n - 1 - Math.floor(Math.log10(Math.abs(x)))));
+  return x.toFixed(d);
+}
+const r2 = x => fin(x) ? String(Math.round(x * 100) / 100) : '';
+
+
+/* ================= protein sequence box =================
+   The sequence is read and analysed in this page: nothing is uploaded.
+   Mass, pI and the extinction coefficient follow from the sequence as
+   entered, tag and cleavage scar included.                            */
+const PROT_DERIVED = ['Sequence_length','Molecular_weight','Isoelectric_point','Extinction_coefficient'];
+const protCache = new Map();
+function protAnalysis(t){
+  if (protCache.has(t)) return protCache.get(t);
+  const r = SEQ.protein(t);
+  if (protCache.size > 8) protCache.delete(protCache.keys().next().value);
+  protCache.set(t, r);
+  return r;
+}
+function storeProtDerived(scope){
+  const r = protAnalysis(val(scope, 'Protein_sequence'));
+  PROT_DERIVED.forEach(k => delete scope[k]);
+  if (!r.len) return r;
+  scope.Sequence_length = r.len + ' aa';
+  scope.Molecular_weight = r.mwText;
+  scope.Isoelectric_point = r.piText;
+  scope.Extinction_coefficient = r.eText;
+  return r;
+}
+function protNoteHTML(scope){
+  const r = storeProtDerived(scope);
+  const src = scope._seqsrc;
+  if (src && src.seq !== val(scope, 'Protein_sequence')) delete scope._seqsrc;
+  if (!r.len) return '';
+  const li = (a, b, warn) => '<li' + (warn ? ' class="seqwarn"' : '') + '><b>' + esc(a) + '</b><span>' +
+    esc(b) + '</span></li>';
+  let h = '';
+  if (scope._seqsrc) h += '<p class="seqsrc">From ' + esc(scope._seqsrc.source) + ', fetched ' + esc(scope._seqsrc.fetched) +
+    '. A UniProt entry is the reference sequence: add any tag, linker or cleavage scar, and check it against <i>Sequence variant</i>.</p>';
+  h += '<p class="seqhead">Calculated from the sequence above, in your browser:</p><ul>';
+  h += li('Length', r.len + ' aa');
+  h += li('Molecular weight', r.mwText);
+  h += li('Isoelectric point', r.piText);
+  h += li('Extinction coefficient', r.eText);
+  if (r.a280 !== '0') h += li('A280 of 1 mg mL^-1', r.a280 + ', 1 cm path');
+  if (r.bad.length) h += li('Not recognised', 'characters ignored: ' + r.bad.join(' '), true);
+  h += '</ul>';
+  return h;
+}
+
+/* ------------------------------------------- sequence from the UniProt ID
+   An accession typed in UniProt ID (or filled by the UniProt search) can be
+   fetched with one click. Nothing is fetched while typing, and the entry's
+   name and length are shown for confirmation before anything is filled in.
+   Same pattern as Sequence identifier -> Template sequence in SCRD 1.      */
+const UP_FETCH_RE = /^([OPQ][0-9][A-Z0-9]{3}[0-9]|[A-NR-Z][0-9](?:[A-Z][A-Z0-9]{2}[0-9]){1,2})(-\d{1,3})?$/i;
+function upTarget(v){
+  const m = str(v).trim().match(UP_FETCH_RE);
+  return m ? (m[1] + (m[2] || '')).toUpperCase() : '';
+}
+function upHintInner(v){
+  const acc = upTarget(v);
+  if (!acc) return '';
+  return '<span>Accession <b>' + esc(acc) + '</b> recognised.</span>' +
+    '<button type="button" data-fetchprot="' + esc(acc) + '">Fetch sequence</button>';
+}
+function upNote(html, err){
+  const c = controls.enz && controls.enz.UniProt_ID, box = c && c.wrap;
+  if (!box) return;
+  const old = box.querySelector('.doinote'); if (old) old.remove();
+  if (!html) return;
+  const p = document.createElement('p');
+  p.className = 'doinote' + (err ? ' err' : ''); p.setAttribute('role', 'status');
+  p.innerHTML = html;
+  box.appendChild(p);
+}
+function readFastaHeader(text){
+  const head = (String(text).match(/^>(.*)$/m) || [, ''])[1];
+  const name = (head.match(/^\S+\s+(.*?)(?=\s+OS=|$)/) || [, ''])[1];
+  const sv = (head.match(/\bSV=(\d+)/) || [, ''])[1];
+  return {name: name, version: sv};
+}
+async function fetchProtein(acc){
+  const scope = state.enzyme;
+  const link = '<a href="https://www.uniprot.org/uniprotkb/' + encodeURIComponent(acc) + '/entry#sequences" target="_blank" rel="noopener">' + esc(acc) + ' at UniProt</a>';
+  const fallback = ' Open ' + link + ', copy or download the FASTA sequence, and paste or attach it under <i>Amino acid sequence</i>.';
+  upNote('Looking up ' + esc(acc) + ' at UniProt…');
+  let text;
+  try{
+    const r = await fetch('https://rest.uniprot.org/uniprotkb/' + encodeURIComponent(acc) + '.fasta');
+    if (r.status === 400 || r.status === 404) throw new Error('none');
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    text = await r.text();
+    if (!/^>/.test(text.trim())) throw new Error('none');
+  }catch(e){
+    upNote(offline(e) ? 'UniProt could not be reached from this page.' + fallback
+      : e.message === 'none' ? 'No UniProt entry ' + esc(acc) + ' was found, or it has been made obsolete. Check the accession.'
+      : 'UniProt did not answer (' + esc(e.message) + ').' + fallback, true);
+    return;
+  }
+  const seq = SEQ.cleanProtein(text).seq, hd = readFastaHeader(text);
+  if (!seq.length){ upNote('The UniProt entry ' + esc(acc) + ' holds no sequence.' + fallback, true); return; }
+  const has = val(scope, 'Protein_sequence');
+  const okGo = await ask('Fill in the sequence of ' + acc + (hd.name ? ' (' + hd.name + ')' : '') + ', ' +
+    seq.length.toLocaleString('en-US') + ' aa' + (has ? ', replacing the sequence already in Amino acid sequence' : '') +
+    '? A UniProt entry is the reference sequence: add any tag, linker or cleavage scar so it matches the protein you used.',
+    has ? 'Replace sequence' : 'Fill in sequence');
+  if (!okGo){ upNote(''); return; }
+  scope._seqsrc = {source: 'UniProt ' + acc + (hd.version ? ' (sequence version ' + hd.version + ')' : ''),
+                   fetched: todayISO(), seq: seq};
+  const c = controls.enz.Protein_sequence;
+  c.set(seq); c.flash();
+  touch(); meter();
+  upNote('✓ Sequence of ' + esc(acc) + ' filled in: ' + seq.length.toLocaleString('en-US') + ' aa.');
+  c.wrap.scrollIntoView({behavior: 'smooth', block: 'center'});
+}
+function attachProteinFile(input, scope, set){
+  const file = input.files[0];
+  if (!file) return;
+  const box = input.closest('.f'), say = (html, err) => {
+    const old = box.querySelector('.filenote'); if (old) old.remove();
+    const p = document.createElement('p');
+    p.className = 'doinote filenote' + (err ? ' err' : ''); p.setAttribute('role', 'status');
+    p.innerHTML = html;
+    input.parentNode.after(p);
+  };
+  file.text().then(text => {
+    if (/^LOCUS\s/m.test(text)) throw new Error('that is a GenBank (DNA) file; attach the protein sequence as FASTA');
+    const r = SEQ.cleanProtein(text);
+    if (!r.seq.length) throw new Error('no sequence found in that file');
+    if (SEQ.looksLikeDNA(r.seq)) throw new Error('that looks like a DNA sequence; attach the protein sequence');
+    delete scope._seqsrc;
+    set(r.seq);
+    touch(); meter();
+    say('✓ Read ' + esc(file.name) + ': ' + r.seq.length.toLocaleString('en-US') +
+      ' aa. The file was read in your browser and nothing was uploaded.');
+  }).catch(err => {
+    say('That file could not be read: ' + esc(err.message) + '.', true);
+  }).then(() => { input.value = ''; });
+}
+
+/* ============================ tooltips ============================ */
+const tip = $('#tip');
+let tipFor = null, tipShownAt = 0;
+function showTip(q){
+  tip.innerHTML = '<b>' + esc(q.dataset.label) + '</b>' + esc(q.dataset.tip) +
+    (q.dataset.ref ? '<span class="tipref">' + esc(q.dataset.ref) + '</span>' : '');
+  tip.classList.add('on');
+  tipFor = q; tipShownAt = Date.now();
+  const r = q.getBoundingClientRect();
+  tip.style.left = '0px'; tip.style.top = '0px';
+  const t = tip.getBoundingClientRect();
+  let x = r.left, y = r.bottom + 8;
+  if (x + t.width > window.innerWidth - 12) x = window.innerWidth - t.width - 12;
+  if (y + t.height > window.innerHeight - 12) y = r.top - t.height - 8;
+  tip.style.left = Math.max(12, x) + 'px';
+  tip.style.top = Math.max(12, y) + 'px';
+}
+function hideTip(){ tip.classList.remove('on'); tipFor = null; }
+// the ? buttons stay out of the tab order; the same text is read out with each box
+// and shown under every label with "Show definitions"
+function qmark(label, text, ref){
+  const q = document.createElement('button');
+  q.type = 'button'; q.className = 'qmark'; q.textContent = '?'; q.tabIndex = -1;
+  q.setAttribute('aria-label', 'What is ' + label + '?');
+  q.dataset.tip = text || ''; q.dataset.label = label;
+  if (ref) q.dataset.ref = ref;
+  q.addEventListener('mouseenter', () => showTip(q));
+  q.addEventListener('mouseleave', hideTip);
+  q.addEventListener('focus', () => showTip(q));
+  q.addEventListener('blur', hideTip);
+  // a mouse click toggles; Enter or Space always shows
+  q.addEventListener('click', e => { e.preventDefault(); (tipFor === q && e.detail) ? hideTip() : showTip(q); });
+  return q;
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape') hideTip(); });
+// the scroll that brings a focused ? into view does not close its own tip
+window.addEventListener('scroll', () => { if (tipFor && Date.now() - tipShownAt > 400) hideTip(); }, true);
+
+/* ========================= custom drop-down =========================
+   A native <select> cannot show a description column and commit only
+   the name, so enumerated fields use this listbox instead.           */
+function optionsFor(f, scope, showAll){
+  const base = V[f.vocab] || [];
+  const flt = filterFor(f.key);
+  const cur = val(scope, f.key);
+  if (showAll || !flt) return { list: base, filtered: false, total: base.length };
+  const allowed = flt.map[val(scope, flt.on)];
+  if (!allowed) return { list: base, filtered: false, total: base.length };
+  const keep = base.filter(t => allowed.indexOf(t) > -1 || isOther(t) || t === cur);
+  return { list: keep, filtered: keep.length < base.length, total: base.length };
+}
+
+
+function makeCombo(f, scope, onChange, o){
+  o = o || {};
+  const listId = comboId() + '-list';
+  const root = document.createElement('div');
+  root.className = 'combo';
+  const btn = document.createElement('button');
+  btn.type = 'button'; btn.className = 'combo-btn';
+  btn.setAttribute('role','combobox');
+  btn.setAttribute('aria-haspopup','listbox');
+  btn.setAttribute('aria-expanded','false');
+  btn.setAttribute('aria-controls', listId);
+  if (o.describedBy) btn.setAttribute('aria-describedby', o.describedBy);
+  btn.innerHTML = '<span class="combo-val"></span><span class="caret" aria-hidden="true">&#9662;</span>';
+  const pop = document.createElement('div');
+  pop.className = 'combo-pop'; pop.hidden = true; pop.id = listId; pop.setAttribute('role','listbox');
+  if (o.labelId) pop.setAttribute('aria-labelledby', o.labelId);
+  else if (o.label){ pop.setAttribute('aria-label', o.label); btn.setAttribute('aria-label', o.label); }
+  root.appendChild(btn); root.appendChild(pop);
+
+  let showAll = false, active = -1, rows = [], off = false;
+
+  function paint(){
+    const v = val(scope, f.key);
+    const spec = o.showSpec && isOther(v) ? val(scope, f.key + '_other') : '';
+    btn.querySelector('.combo-val').textContent = v ? (spec || v) : 'select…';
+    btn.classList.toggle('empty', !v);
+  }
+  function build(){
+    const res = optionsFor(f, scope, showAll);
+    const cur = val(scope, f.key);
+    const d = DESC[f.vocab] || {};
+    const flt = filterFor(f.key);
+    const allowed = flt ? flt.map[val(scope, flt.on)] : null;
+    pop.innerHTML = '';
+    rows = res.list.map((t, i) => {
+      const op = document.createElement('div');
+      op.className = 'opt'; op.setAttribute('role','option'); op.id = listId + '-' + i;
+      op.dataset.value = t;
+      op.setAttribute('aria-selected', t === cur ? 'true' : 'false');
+      if (t === cur) op.classList.add('sel');
+      if (allowed && allowed.indexOf(t) < 0 && !isOther(t)) op.classList.add('oddball');
+      op.innerHTML = '<span class="opt-name">' + esc(t) + '</span>' +
+                     (has(d, t) ? '<span class="opt-desc">' + esc(d[t]) + '</span>' : '');
+      op.addEventListener('click', () => choose(t));
+      pop.appendChild(op);
+      return op;
+    });
+    if (res.filtered){
+      const more = document.createElement('div');
+      more.className = 'pop-foot'; more.setAttribute('role','option'); more.id = listId + '-all';
+      more.setAttribute('aria-selected','false');
+      more.dataset.more = '1';
+      more.textContent = 'Show all ' + res.total + ' options';
+      more.addEventListener('click', e => { e.stopPropagation(); expand(); });
+      pop.appendChild(more);
+      rows.push(more);
+    }
+  }
+  // "Show all" keeps the keyboard where it was
+  function expand(){
+    const keep = rows[active] && !rows[active].dataset.more ? rows[active].dataset.value : null;
+    showAll = true; build(); placePop(btn, pop);
+    active = keep ? rows.findIndex(r => r.dataset.value === keep) : 0;
+    mark(); btn.focus();
+  }
+  function open(){
+    if (off) return;
+    closeOtherPops(pop);
+    build(); pop.hidden = false; btn.setAttribute('aria-expanded','true');
+    placePop(btn, pop);
+    active = rows.findIndex(r => r.classList.contains('sel'));
+    if (active < 0) active = 0;
+    mark();
+  }
+  function close(){
+    pop.hidden = true; btn.setAttribute('aria-expanded','false'); showAll = false; active = -1;
+    btn.removeAttribute('aria-activedescendant');
+  }
+  function mark(){
+    rows.forEach((r,i) => r.classList.toggle('on', i === active));
+    if (rows[active]){
+      btn.setAttribute('aria-activedescendant', rows[active].id);
+      if (rows[active].scrollIntoView) rows[active].scrollIntoView({block:'nearest'});
+    } else btn.removeAttribute('aria-activedescendant');
+  }
+  function choose(t){
+    scope[f.key] = t;
+    paint(); close(); btn.focus();
+    onChange();
+  }
+  pop.addEventListener('mousedown', e => e.preventDefault());
+  root.addEventListener('focusout', e => { if (!root.contains(e.relatedTarget)) close(); });
+  btn.addEventListener('click', () => pop.hidden ? open() : close());
+  btn.addEventListener('keydown', e => {
+    if (pop.hidden){
+      if (e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' '){ e.preventDefault(); open(); }
+      return;
+    }
+    if (e.key === 'ArrowDown'){ e.preventDefault(); active = Math.min(active + 1, rows.length - 1); mark(); }
+    else if (e.key === 'ArrowUp'){ e.preventDefault(); active = Math.max(active - 1, 0); mark(); }
+    else if (e.key === 'Home'){ e.preventDefault(); active = 0; mark(); }
+    else if (e.key === 'End'){ e.preventDefault(); active = rows.length - 1; mark(); }
+    else if (e.key === 'Enter' || e.key === ' '){
+      e.preventDefault();
+      const r = rows[active];
+      if (r && r.dataset.more) expand(); else if (r) choose(r.dataset.value);
+    }
+    else if (e.key === 'Escape'){ e.preventDefault(); e.stopPropagation(); close(); }
+    else if (e.key === 'Tab'){ close(); }
+    else if (e.key.length === 1){
+      const i = rows.findIndex(r => !r.dataset.more && r.dataset.value.toLowerCase().indexOf(e.key.toLowerCase()) === 0);
+      if (i > -1){ active = i; mark(); }
+    }
+  });
+  pop._close = close;
+
+  paint();
+  return { root: root, btn: btn, paint: paint,
+    get: () => val(scope, f.key),
+    set: v => { scope[f.key] = v; paint(); },
+    disable: on => { off = on; btn.classList.toggle('off', on); btn.setAttribute('aria-disabled', on?'true':'false'); if (on) close(); },
+    refresh: () => { if (!pop.hidden) build(); },
+    options: () => optionsFor(f, scope, false).list,
+    flash: () => { btn.classList.remove('filled'); void btn.offsetWidth; btn.classList.add('filled'); } };
+}
+
+
+/* ============================== fields ============================== */
+// the label holds only the field name; the requirement chip and the ? sit beside it,
+// so a screen reader hears "pH", with "required" from aria-required
+function labelFor(f, id){
+  const row = document.createElement('div');
+  row.className = 'lbl';
+  const lab = document.createElement('label');
+  lab.htmlFor = id; lab.id = id + '-lbl'; lab.textContent = disp(f);
+  row.appendChild(lab);
+  const tagEl = document.createElement('span');
+  tagEl.setAttribute('aria-hidden', 'true');
+  row.appendChild(tagEl);
+  row.appendChild(qmark(disp(f), f.help, f.reference));
+  const def = document.createElement('p');
+  def.className = 'def'; def.id = id + '-def';
+  def.textContent = (f.help || '') + (f.reference ? ' ' + f.reference : '');
+  row._def = def; row._labelId = lab.id; row._defId = def.id;
+  row._paint = r => {
+    const tag = {R:'required', C:'if applicable'}[r];
+    tagEl.className = 'req ' + r; tagEl.textContent = tag || ''; tagEl.hidden = !tag;
+    if (row._ctl) row._ctl.setAttribute('aria-required', r === 'R' ? 'true' : 'false');
+  };
+  row._paint(f.req);
+  return row;
+}
+
+// DOI checks survive a re-render of the cards
+const doiNotes = {};
+function noteAt(anchor, n){
+  const old = anchor.querySelector('.doinote'); if (old) old.remove();
+  if (!n) return;
+  const note = document.createElement('p');
+  note.className = 'doinote' + (n.err ? ' err' : '');
+  note.setAttribute('role', 'status');
+  note.textContent = n.text;
+  anchor.appendChild(note);
+}
+const showDoiNote = (anchor, key) => noteAt(anchor, key && has(doiNotes, key) ? doiNotes[key] : null);
+
+
+function fieldEl(f, scope, scopeKey){
+  const wrap = document.createElement('div');
+  wrap.className = 'f' + (f.full ? ' full' : '');
+  wrap.dataset.key = f.key;
+  const id = scopeKey + '-' + f.key;
+  const lab = labelFor(f, id);
+  wrap.appendChild(lab);
+  wrap.appendChild(lab._def);
+
+  // dependants are cleared first, so the visibility pass and the card header see the cleared values
+  const changed = () => {
+    refreshDependents(scopeKey, f.key);
+    if (scopeKey !== 'enz'){
+      const mkey = scopeKey.split(':')[0];
+      applyLogic(mkey); applyParamVis(mkey); summarise(mkey);
+    } else applyEnzLogic();
+    if (f.key === 'Protein_class') applyClass();
+    clearMissing(wrap);
+    meter();
+  };
+
+  let api;
+  if (f.type === 'select'){
+    let spec;
+    // leaving "other" hides the typed text but keeps it, so going back restores it
+    const syncSpecify = () => {
+      const prompt = specPrompt(f, val(scope, f.key));
+      spec.hidden = !prompt || (api && api._off);
+      if (prompt){
+        spec.placeholder = prompt;
+        spec.setAttribute('aria-label', disp(f) + ': ' + prompt);
+        spec.value = str(scope[f.key + '_other']);
+      }
+    };
+    // the text typed for one value is kept for that value: leaving "other" and coming back restores it,
+    // but the number of histidines typed for His-tag does not turn up under "other"
+    let lastV = val(scope, f.key);
+    const switchSpec = () => {
+      const nv = val(scope, f.key);
+      if (nv === lastV) return;
+      const st = scope._spec = scope._spec || {};
+      if (specPrompt(f, lastV)) st[f.key + '|' + lastV] = str(scope[f.key + '_other']);
+      scope[f.key + '_other'] = has(st, f.key + '|' + nv) ? st[f.key + '|' + nv] : '';
+      lastV = nv;
+    };
+    const combo = makeCombo(f, scope, () => {
+      switchSpec(); syncSpecify(); touch(); changed();
+      if (!spec.hidden) spec.focus();
+    }, {labelId: lab._labelId, describedBy: lab._defId});
+    combo.btn.id = id;
+    lab._ctl = combo.btn;
+    wrap.appendChild(combo.root);
+
+    spec = document.createElement('input');
+    spec.type = 'text'; spec.className = 'specify';
+    spec.setAttribute('aria-label', disp(f) + ': specify');
+    spec.addEventListener('input', () => {
+      scope[f.key + '_other'] = spec.value; touch();
+      if (scopeKey !== 'enz') summarise(scopeKey.split(':')[0]);
+      clearMissing(wrap); meter();
+    });
+    wrap.appendChild(spec);
+    syncSpecify();
+
+    api = { setReq: lab._paint, focusEl: combo.btn,
+            get: combo.get,
+            set: v => { combo.set(v); switchSpec(); syncSpecify(); },
+            disable: on => { combo.disable(on); syncSpecify(); },
+            refresh: combo.refresh, options: combo.options, flash: combo.flash };
+  } else {
+    const isSeq = f.type === 'sequence';
+    const el = document.createElement(f.type === 'textarea' || isSeq ? 'textarea' : 'input');
+    if (f.type !== 'textarea' && !isSeq) el.type = 'text';
+    el.id = id;
+    el.setAttribute('aria-describedby', lab._defId);
+    lab._ctl = el;
+    if (isSeq) el.className = 'seqbox';
+    el.placeholder = phFor(f);
+    el.value = str(scope[f.key]);
+    let note = null, msg = null;
+    const numCheck = () => {
+      if (!msg) return;
+      const v = el.value.trim();
+      const x = readNum(v);
+      const word = /^(not applicable|not determined|not reported)$/i.test(v);
+      msg.hidden = !v || x.ok || word;
+      if (!msg.hidden) msg.textContent = (x.msg || 'not a number') +
+        '. Use a point for decimals (2.5) or scientific notation (1.2e-3); put qualifiers in Comments.';
+      el.classList.toggle('bad', !msg.hidden);
+      el.setAttribute('aria-invalid', msg.hidden ? 'false' : 'true');
+    };
+    const retell = () => { if (note) note.innerHTML = protNoteHTML(scope); };
+    let hint = null;
+    const rehint = () => { if (hint){ hint.innerHTML = upHintInner(el.value); hint.hidden = !hint.innerHTML; } };
+    el.addEventListener('input', () => { scope[f.key] = el.value; touch(); retell(); rehint(); changed(); numCheck(); });
+    el.addEventListener('change', () => {   // tidied up when you leave the box
+      let t = el.value;
+      if (isSeq) t = SEQ.cleanProtein(t).seq;
+      if (f.numeric) t = tidyNum(t);
+      if (f.prefix) t = stripPrefix(f.prefix, t);
+      if (t !== el.value){ el.value = t; scope[f.key] = t; retell(); changed(); }
+      numCheck();
+    });
+    if (isSeq){
+      wrap.appendChild(el);
+      const bar = document.createElement('div'); bar.className = 'seqbar';
+      const fi = document.createElement('input');
+      fi.type = 'file'; fi.accept = '.fasta,.fa,.faa,.txt,.seq';
+      fi.setAttribute('aria-label', 'Attach a FASTA file with the amino acid sequence');
+      fi.addEventListener('change', () => attachProteinFile(fi, scope,
+        v => { scope[f.key] = v; el.value = v; retell(); changed(); api.flash(); }));
+      const sh = document.createElement('span'); sh.className = 'seqhint';
+      sh.innerHTML = 'FASTA or plain sequence \u2014 read in your browser. An accession in <i>UniProt ID</i> can also be fetched.';
+      bar.appendChild(fi); bar.appendChild(sh);
+      wrap.appendChild(bar);
+      note = document.createElement('div'); note.className = 'seqnote';
+      note.setAttribute('aria-live', 'polite');
+      note.innerHTML = protNoteHTML(scope);
+      wrap.appendChild(note);
+    } else if (f.lookup === 'doi'){
+      const row = document.createElement('div');
+      row.className = 'withbtn';
+      row.appendChild(el);
+      const b = document.createElement('button');
+      b.className = 'ghost'; b.type = 'button'; b.textContent = 'Check DOI';
+      b.addEventListener('click', () => doiCheck(el.value, wrap));
+      row.appendChild(b);
+      wrap.appendChild(row);
+      showDoiNote(wrap, doiOf(el.value));
+    } else if (f.lookup === 'chebi'){
+      const row = document.createElement('div');
+      row.className = 'withbtn';
+      row.appendChild(el);
+      const b = document.createElement('button');
+      b.className = 'ghost'; b.type = 'button'; b.textContent = 'ChEBI';
+      b.addEventListener('click', () => chebiSearch(el.value, scopeKey,
+        f.key === 'Varied_substrate_name' ? 'Varied_substrate_ChEBI' : 'Inhibitor_ChEBI', wrap));
+      row.appendChild(b);
+      wrap.appendChild(row);
+    } else if (f.prefix){
+      const row = document.createElement('div');
+      row.className = 'withprefix';
+      const pfx = document.createElement('span');
+      pfx.className = 'pfx'; pfx.textContent = f.prefix;
+      pfx.setAttribute('aria-hidden','true');
+      row.appendChild(pfx); row.appendChild(el);
+      wrap.appendChild(row);
+    } else {
+      wrap.appendChild(el);
+    }
+    if (f.key === 'UniProt_ID'){
+      hint = document.createElement('p'); hint.className = 'idhint';
+      hint.addEventListener('click', e => {
+        const b = e.target.closest('button[data-fetchprot]');
+        if (b) fetchProtein(b.dataset.fetchprot);
+      });
+      wrap.appendChild(hint);
+      rehint();
+    }
+    if (f.numeric){
+      msg = document.createElement('p');
+      msg.className = 'fieldmsg'; msg.hidden = true; msg.id = id + '-msg';
+      el.setAttribute('aria-describedby', lab._defId + ' ' + msg.id);
+      wrap.appendChild(msg);
+      numCheck();
+    }
+    api = { setReq: lab._paint, setPh: p => { el.placeholder = p; }, focusEl: el,
+            get: () => el.value,
+            set: v => { scope[f.key] = v; el.value = v; numCheck(); retell(); rehint(); },
+            disable: on => { el.disabled = on; },
+            refresh: () => {}, options: () => [],
+            flash: () => { el.classList.remove('filled'); void el.offsetWidth; el.classList.add('filled'); } };
+  }
+  api.wrap = wrap;
+  lab._paint(reqOf(f));
+  (controls[scopeKey] = controls[scopeKey] || {})[f.key] = api;
+  return wrap;
+}
+
+function refreshDependents(scopeKey, changedKey){
+  const scope = scopeFor(scopeKey);
+  (S.filters||[]).forEach(flt => {
+    if (flt.on !== changedKey || !scope) return;
+    const api = controls[scopeKey] && controls[scopeKey][flt.field];
+    if (!api) return;
+    const allowed = flt.map[val(scope, flt.on)];
+    const cur = val(scope, flt.field);
+    // a value carried over from the previous parent is usually wrong for the new one
+    if (cur && allowed && allowed.indexOf(cur) < 0 && !isOther(cur) && cur !== 'not applicable'){
+      api.set('');
+    }
+    api.refresh();
+  });
+}
+
+// a new protein class re-labels the boxes it makes required or optional, in place
+function applyClass(){
+  Object.keys(controls).forEach(sk => {
+    Object.keys(controls[sk] || {}).forEach(k => {
+      const f = fieldByKey[k], api = controls[sk][k];
+      if (!f || !api) return;
+      if (api.setReq) api.setReq(reqOf(f));
+      if (api.setPh && f.placeholder_by_class) api.setPh(phFor(f));
+    });
+  });
+  state.measurements.forEach(m => summarise(m._id));
+}
+
+function renderFields(fullList, scope, scopeKey, g){
+  const list = fullList.filter(f => !f.form_hidden);
+  let secN = 0;
+  for (let i = 0; i < list.length; i++){
+    const f = list[i];
+    if (f.section || f.group){
+      const b = document.createElement('div');
+      b.className = 'groupbar';
+      b.setAttribute('role', 'heading'); b.setAttribute('aria-level', '3');
+      b.textContent = (++secN) + '. ' + (f.section || f.group);
+      g.appendChild(b);
+      continue;
+    }
+    const next = list[i+1];
+    if (f.pair && next && next.key){
+      const box = document.createElement('div');
+      box.className = 'pairbox';
+      box.appendChild(fieldEl(f, scope, scopeKey));
+      box.appendChild(fieldEl(next, scope, scopeKey));
+      g.appendChild(box);
+      i++;
+      continue;
+    }
+    g.appendChild(fieldEl(f, scope, scopeKey));
+  }
+}
+
+function renderEnzyme(){
+  const g = $('#enzyme-grid');
+  g.innerHTML = ''; controls.enz = {};
+  renderFields(S.enzyme, state.enzyme, 'enz', g);
+  applyEnzLogic();
+}
+/* disable_when: a box that cannot apply is greyed out and filled in. A value typed
+   before it was greyed out is kept aside and comes back when the box is enabled. */
+function applyDisable(scope, list, ctl, extra){
+  list.forEach(f => {
+    if (!f.key) return;
+    const api = ctl && ctl[f.key];
+    if (!api) return;
+    let off = false, fill = 'not applicable';
+    if (extra) { const e = extra(f, scope); if (e) off = true; }
+    if (f.disable_when){
+      const dw = f.disable_when;
+      if ((dw.equals||[]).indexOf(val(scope, dw.field)) > -1){ off = true; fill = dw.value; }
+    }
+    if (off){
+      const cur = str(scope[f.key]);
+      if (cur !== fill){
+        if (cur.trim()) (scope._stash = scope._stash || {})[f.key] = cur;
+        api.set(fill);
+      }
+      api._off = true; api._fill = fill;
+      api.disable(true);
+    } else if (api._off){
+      api._off = false;
+      api.disable(false);
+      if (str(scope[f.key]) === api._fill){
+        api.set(scope._stash && has(scope._stash, f.key) ? scope._stash[f.key] : '');
+      }
+      if (scope._stash) delete scope._stash[f.key];
+    }
+  });
+}
+function applyEnzLogic(){ applyDisable(state.enzyme, S.enzyme, controls.enz); }
+
+/* ============================ measurements ============================ */
+function newParam(copyFrom){
+  const p = { _pid: 'p' + (++pid) };
+  PARAM_FIELDS.forEach(f => {
+    if (!f.key) return;
+    p[f.key] = copyFrom ? str(copyFrom[f.key]) : '';
+    if (copyFrom && copyFrom[f.key + '_other']) p[f.key + '_other'] = str(copyFrom[f.key + '_other']);
+  });
+  return p;
+}
+function addMeasurement(copyFrom, quiet){
+  if (!quiet && busy()) return;
+  const m = { _id: 'm' + (++mid) };
+  MEAS_FIELDS.forEach(f => {
+    if (!f.key) return;
+    m[f.key] = copyFrom ? str(copyFrom[f.key]) : '';
+    if (copyFrom && copyFrom[f.key + '_other']) m[f.key + '_other'] = str(copyFrom[f.key + '_other']);
+  });
+  m.parameters = copyFrom && copyFrom.parameters
+    ? copyFrom.parameters.map(newParam) : [newParam()];
+  state.measurements.forEach(x => { x._collapsed = true; });
+  m._collapsed = false;
+  state.measurements.push(m);
+  if (!quiet){ lockToolbar(); touch(); }
+  renderMeasurements(); meter();
+  const c = card(m._id);
+  // jump to a block the user added, but not to the one the sheet starts with
+  if (!quiet && c){
+    c.scrollIntoView({behavior:'smooth', block:'center'});
+    const fold = c.querySelector('[data-act=fold]'); if (fold) fold.focus({preventScroll: true});
+  }
+}
+const scopeHasData = (o, fields) => fields.some(f => f.key && val(o, f.key));
+function measurementHasData(m){
+  return scopeHasData(m, MEAS_FIELDS) || (m.parameters||[]).some(p => scopeHasData(p, PARAM_FIELDS));
+}
+function removeMeasurement(m){
+  if (busy()) return;
+  if (state.measurements.length === 1){
+    setStatus('#up-status', 'At least one measurement is needed, so that one was kept.', true);
+    return;
+  }
+  const idx = state.measurements.indexOf(m);
+  state.measurements.splice(idx, 1);
+  delete controls[m._id];
+  lockToolbar(); touch();
+  renderMeasurements(); meter();
+  const next = state.measurements[Math.min(idx, state.measurements.length - 1)];
+  const nc = next && card(next._id);
+  if (nc) nc.querySelector('[data-act=fold]').focus(); else $('#add-m').focus();
+  if (measurementHasData(m)) offerUndo('Measurement ' + (idx+1) + ' removed.', () => {
+    state.measurements.splice(Math.min(idx, state.measurements.length), 0, m);
+    renderMeasurements(); meter();
+    const c = card(m._id); if (c) c.querySelector('[data-act=fold]').focus();
+  });
+}
+function removeParam(m, prm){
+  if (busy()) return;
+  const k = m.parameters.indexOf(prm);
+  m.parameters.splice(k, 1);
+  delete controls[m._id + ':' + prm._pid];
+  lockToolbar(); touch();
+  renderMeasurements(); meter();
+  const c = card(m._id);
+  const t = c && (c.querySelectorAll('.pblock')[Math.min(k, m.parameters.length - 1)] || c);
+  const f = t && t.querySelector('.combo-btn, input, button'); if (f) f.focus();
+  if (scopeHasData(prm, PARAM_FIELDS)) offerUndo('Parameter ' + (k+1) + ' of measurement ' + (state.measurements.indexOf(m)+1) + ' removed.', () => {
+    m.parameters.splice(Math.min(k, m.parameters.length), 0, prm);
+    renderMeasurements(); meter();
+  });
+}
+
+function renderMeasurements(){
+  const host = $('#measurements');
+  host.innerHTML = '';
+  state.measurements.forEach((m, i) => {
+    controls[m._id] = {};
+    const card = document.createElement('section');
+    card.className = 'card m'; card.dataset.mid = m._id;
+    card.setAttribute('aria-labelledby', m._id + '-h');
+    card.innerHTML =
+      '<div class="mhead"><div class="mleft">'+
+      '<button class="fold" type="button" data-act="fold" aria-expanded="true" aria-controls="' + m._id + '-body" ' +
+      'aria-label="Collapse or expand measurement ' + (i+1) + '">&#9662;</button>'+
+      '<h2 class="mtitle" id="' + m._id + '-h">Measurement '+(i+1)+'</h2>'+
+      '<span class="msum" data-sum></span><span class="gap-warn" data-gap></span></div>'+
+      '<div class="mtools">'+
+      '<button class="ghost" type="button" data-act="dup" aria-label="Duplicate measurement ' + (i+1) + '">Duplicate</button>'+
+      '<button class="ghost del" type="button" data-act="del" aria-label="Remove measurement ' + (i+1) + '">Remove</button></div></div>';
+    const body = document.createElement('div'); body.className = 'body'; body.id = m._id + '-body';
+
+    (m.parameters||[]).forEach((prm, pi) => {
+      const scopeKey = m._id + ':' + prm._pid;
+      controls[scopeKey] = {};
+      const blk = document.createElement('div');
+      blk.className = 'pblock'; blk.dataset.pid = prm._pid;
+      blk.setAttribute('role', 'group'); blk.setAttribute('aria-labelledby', scopeKey.replace(':','-') + '-h');
+      const head = document.createElement('div');
+      head.className = 'phead';
+      head.innerHTML = '<span class="ptitle" id="' + scopeKey.replace(':','-') + '-h">Parameter ' + (pi+1) + '</span>' +
+                       '<span class="psum" data-psum></span>';
+      const tools = document.createElement('div');
+      if ((m.parameters||[]).length > 1){
+        const rm = document.createElement('button');
+        rm.className = 'ghost del'; rm.type = 'button'; rm.textContent = 'Remove';
+        rm.setAttribute('aria-label', 'Remove parameter ' + (pi+1) + ' of measurement ' + (i+1));
+        rm.addEventListener('click', () => removeParam(m, prm));
+        tools.className = 'mtools';
+        tools.appendChild(rm);
+      }
+      head.appendChild(tools);
+      blk.appendChild(head);
+      const pg = document.createElement('div'); pg.className = 'grid';
+      renderFields(PARAM_FIELDS, prm, scopeKey, pg);
+      blk.appendChild(pg);
+      body.appendChild(blk);
+    });
+
+    const addP = document.createElement('button');
+    addP.className = 'ghost addp'; addP.type = 'button';
+    addP.textContent = '+ Add a parameter from this measurement';
+    addP.addEventListener('click', () => {
+      if (busy()) return;
+      m.parameters.push(newParam());
+      lockToolbar(); touch();
+      renderMeasurements(); meter();
+      const c = card(m._id), blocks = c ? c.querySelectorAll('.pblock') : [];
+      const last = blocks[blocks.length - 1];
+      if (last){ last.scrollIntoView({behavior:'smooth', block:'center'}); const b = last.querySelector('.combo-btn'); if (b) b.focus({preventScroll: true}); }
+    });
+    body.appendChild(addP);
+
+    const grid = document.createElement('div'); grid.className = 'grid';
+    renderFields(MEAS_FIELDS, m, m._id, grid);
+    body.appendChild(grid); card.appendChild(body);
+    const fold = card.querySelector('[data-act=fold]');
+    fold.addEventListener('click', () => setFold(m, !m._collapsed));
+    if (m._collapsed){ card.classList.add('folded'); fold.setAttribute('aria-expanded','false'); }
+    card.querySelector('[data-act=dup]').addEventListener('click', () => addMeasurement(m));
+    card.querySelector('[data-act=del]').addEventListener('click', () => removeMeasurement(m));
+    host.appendChild(card);
+    applyLogic(m._id); applyParamVis(m._id); summarise(m._id);
+  });
+  foldLabel();
+}
+function card(mkey){ return document.querySelector('.card.m[data-mid="'+mkey+'"]'); }
+function setFold(m, on){
+  m._collapsed = on;
+  const c = card(m._id); if (!c) return;
+  c.classList.toggle('folded', on);
+  c.querySelector('[data-act=fold]').setAttribute('aria-expanded', on ? 'false' : 'true');
+  foldLabel();
+}
+function foldLabel(){
+  const all = state.measurements.length && state.measurements.every(m => m._collapsed);
+  $('#fold-all').textContent = all ? 'Expand all' : 'Collapse all';
+}
+function foldAll(){
+  const on = !state.measurements.every(m => m._collapsed);
+  state.measurements.forEach(m => setFold(m, on));
+}
+
+// greying out applies to the measurement's own boxes and to each parameter's
+function applyLogic(mkey){
+  const m = state.measurements.find(x => x._id === mkey);
+  if (!m || !controls[mkey]) return;
+  applyDisable(m, MEAS_FIELDS, controls[mkey],
+    f => f.na_unless_crowded && val(m, 'Crowding_agent') === 'none');
+  (m.parameters||[]).forEach(p => applyDisable(p, PARAM_FIELDS, controls[mkey + ':' + p._pid]));
+}
+
+function summarise(mkey){
+  const m = state.measurements.find(x => x._id === mkey);
+  const c = card(mkey);
+  const el = c && c.querySelector('[data-sum]');
+  if (!el || !m) return;
+  const pText = p => { const par = outk(p,'Parameter'), v = val(p,'Value'), u = outk(p,'Unit');
+                       return par ? par + (v ? ' = ' + v + (u ? ' ' + u : '') : '') : null; };
+  const bits = (m.parameters||[]).map(pText).filter(Boolean);
+  if (val(m, 'Buffer')) bits.push(val(m, 'Buffer'));
+  el.textContent = bits.length ? '· ' + bits.join(' · ') : '';
+  const g = c.querySelector('[data-gap]');
+  let n = MEAS_FIELDS.filter(f => needs(m, f)).length;
+  (m.parameters||[]).forEach(p => { n += PARAM_FIELDS.filter(f => needs(p, f)).length; });
+  if (g) g.textContent = n ? '· ' + n + ' required empty' : '';
+  (m.parameters||[]).forEach((p, i) => {
+    const ps = c.querySelectorAll('[data-psum]')[i];
+    if (ps){ const t = pText(p); ps.textContent = t ? '· ' + t : ''; }
+  });
+}
+
+/* ============================== progress ============================== */
+function needs(scope, f){
+  if (!f.key || reqOf(f) !== 'R') return false;
+  if (!visible(f, scope)) return false;
+  const v = val(scope, f.key);
+  return !v || (!!specPrompt(f, v) && !val(scope, f.key + '_other'));
+}
+function requiredMissing(){
+  const miss = [];
+  S.enzyme.forEach(f => { if (needs(state.enzyme, f)) miss.push({text: 'Protein / ' + disp(f), sk: 'enz', key: f.key}); });
+  state.measurements.forEach((m,i) => {
+    MEAS_FIELDS.forEach(f => { if (needs(m, f)) miss.push({text: 'Measurement ' + (i+1) + ' / ' + disp(f), sk: m._id, key: f.key}); });
+    (m.parameters||[]).forEach((p,k) => {
+      PARAM_FIELDS.forEach(f => { if (needs(p, f))
+        miss.push({text: 'Measurement ' + (i+1) + ' / parameter ' + (k+1) + ' / ' + disp(f), sk: m._id + ':' + p._pid, key: f.key}); });
+    });
+  });
+  return miss;
+}
+function meter(){
+  const measR = MEAS_FIELDS.filter(f=>f.key&&reqOf(f)==='R').length;
+  const parR  = p => PARAM_FIELDS.filter(f=>f.key&&reqOf(f)==='R'&&visible(f,p)).length;
+  const totR = S.enzyme.filter(f=>f.key&&reqOf(f)==='R').length +
+               state.measurements.reduce((a,m)=> a + measR + (m.parameters||[]).reduce((b,p)=>b+parR(p),0), 0);
+  const miss = requiredMissing().length;
+  $('#count').textContent = (totR-miss) + ' of ' + totR + ' required fields';
+  $('#fill').style.width = totR ? Math.round((totR-miss)/totR*180) + 'px' : '0';
+  refreshMissing();
+}
+function markMissing(list){
+  document.querySelectorAll('.f.missing').forEach(w => clearMissing(w));
+  list.forEach(x => {
+    const api = controls[x.sk] && controls[x.sk][x.key];
+    if (!api || !api.wrap) return;
+    api.wrap.classList.add('missing');
+    api.wrap.dataset.msk = x.sk;
+    if (api.focusEl) api.focusEl.setAttribute('aria-invalid', 'true');
+  });
+}
+function clearMissing(wrap){
+  if (!wrap || !wrap.classList.contains('missing')) return;
+  wrap.classList.remove('missing');
+  const api = controls[wrap.dataset.msk] && controls[wrap.dataset.msk][wrap.dataset.key];
+  if (api && api.focusEl) api.focusEl.setAttribute('aria-invalid', 'false');
+}
+function refreshMissing(){
+  document.querySelectorAll('.f.missing').forEach(w => {
+    const scope = scopeFor(w.dataset.msk), f = fieldByKey[w.dataset.key];
+    if (!scope || !f || !needs(scope, f)) clearMissing(w);
+  });
+}
+function focusField(sk, key){
+  const m = state.measurements.find(x => x._id === sk.split(':')[0]);
+  if (m && m._collapsed) setFold(m, false);
+  const api = controls[sk] && controls[sk][key];
+  if (!api) return;
+  if (api.wrap) api.wrap.scrollIntoView({behavior:'smooth', block:'center'});
+  if (api.focusEl) api.focusEl.focus({preventScroll: true});
+}
+
+/* ============================== UniProt ============================== */
+const ACC_RE = /^([OPQ][0-9][A-Z0-9]{3}[0-9]|[A-NR-Z][0-9]([A-Z][A-Z0-9]{2}[0-9]){1,2})$/i;
+const UPF = 'accession,protein_name,ec,organism_name,gene_names,cc_catalytic_activity,reviewed';
+
+async function uniprot(){
+  const q = $('#up-q').value.trim(); if (!q) return;
+  setStatus('#up-status','Searching UniProt...');
+  const hitsEl = $('#up-hits'); hitsEl.hidden = true; hitsEl.innerHTML='';
+  try{
+    const query = ACC_RE.test(q) ? 'accession:'+q : q;
+    const r = await fetch('https://rest.uniprot.org/uniprotkb/search?query='+encodeURIComponent(query)+
+                          '&format=json&size=10&fields='+UPF);
+    if (!r.ok) throw new Error('HTTP '+r.status);
+    const hits = ((await r.json()).results||[]).map(parseEntry);
+    if (!hits.length){ setStatus('#up-status','No UniProt entry matched. Try the gene name or an accession.', true); return; }
+    hits.sort((a,b)=>(b.reviewed?1:0)-(a.reviewed?1:0));
+    setStatus('#up-status', hits.length+' entr'+(hits.length===1?'y':'ies')+' — pick one to fill the protein fields.');
+    hitsEl.hidden = false;
+    hits.forEach(h => {
+      const li = document.createElement('li');
+      const b = document.createElement('button');
+      b.className='hit'; b.type='button';
+      b.innerHTML = '<span class="acc">'+esc(h.acc)+'</span>'+(h.reviewed?'<span class="badge">reviewed</span>':'')+
+        '<br>'+esc(h.name)+'<br><span class="org">'+esc(h.organism)+'</span>';
+      b.addEventListener('click', () => applyEntry(h));
+      li.appendChild(b); hitsEl.appendChild(li);
+    });
+    if (hits.length === 1) hitsEl.querySelector('button.hit').click();
+  }catch(e){
+    setStatus('#up-status', e instanceof TypeError
+      ? 'UniProt could not be reached — check the connection and try again.'
+      : 'UniProt did not respond ('+e.message+'). Try again.', true);
+  }
+}
+function parseEntry(r){
+  const d = r.proteinDescription||{};
+  const rec = d.recommendedName || (d.submissionNames&&d.submissionNames[0]) || {};
+  let ec = ((rec.ecNumbers)||[]).map(x=>x.value).join('; ');
+  const cat = (r.comments||[]).filter(c=>c.commentType==='CATALYTIC ACTIVITY');
+  if (!ec && cat.length && cat[0].reaction && cat[0].reaction.ecNumber) ec = cat[0].reaction.ecNumber;
+  const gene = (r.genes&&r.genes[0]&&r.genes[0].geneName&&r.genes[0].geneName.value)||'';
+  return { acc: r.primaryAccession||'',
+    name: ((rec.fullName&&rec.fullName.value)||'') + (gene?' ('+gene+')':''),
+    ec: ec || '', organism: (r.organism&&r.organism.scientificName)||'',
+    taxid: (r.organism&&r.organism.taxonId)||'',
+    reaction: (cat.length&&cat[0].reaction&&cat[0].reaction.name)||'',
+    reviewed: (r.entryType||'').indexOf('Swiss-Prot')>-1 };
+}
+function applyEntry(h){
+  const map = { Protein_name:h.name, UniProt_ID:h.acc, EC_number:h.ec, Source_organism:h.organism,
+                Source_organism_taxid: h.taxid ? 'NCBITaxon:'+h.taxid : '',
+                Reaction_description:h.reaction };
+  Object.keys(map).forEach(k => {
+    if (!map[k] || !controls.enz[k]) return;
+    controls.enz[k].set(map[k]);
+    controls.enz[k].flash();
+  });
+  touch();
+  setStatus('#up-status','Loaded '+h.acc+'. Check the EC number and reaction against the variant you assayed. Fetch sequence under UniProt ID fills in the amino acid sequence.');
+  $('#up-hits').hidden = true;
+  meter();
+}
+
+/* =============================== ChEBI =============================== */
+const offline = e => e instanceof TypeError;
+async function chebiSearch(q, scopeKey, targetKey, anchor){
+  q = (q||'').trim();
+  const old = anchor.querySelector('.hits'); if (old) old.remove();
+  const ul = document.createElement('ul'); ul.className='hits'; ul.setAttribute('role', 'list');
+  anchor.appendChild(ul);
+  if (!q){ ul.innerHTML = '<li class="hitmsg" role="status">Type the compound name first, then press ChEBI.</li>'; return; }
+  ul.innerHTML = '<li class="hitmsg" role="status">Searching ChEBI…</li>';
+  try{
+    const r = await fetch('https://www.ebi.ac.uk/ols4/api/search?q='+encodeURIComponent(q)+
+                          '&ontology=chebi&rows=8&fieldList=obo_id,label,description');
+    if (!r.ok) throw new Error('HTTP '+r.status);
+    const docs = (((await r.json()).response||{}).docs||[]).filter(d=>d.obo_id);
+    ul.innerHTML = '';
+    if (!docs.length){ ul.innerHTML = '<li class="hitmsg err" role="status">No ChEBI term matched. Try a systematic name.</li>'; return; }
+    docs.forEach(d => {
+      const li=document.createElement('li');
+      const b=document.createElement('button'); b.className='hit'; b.type='button';
+      b.innerHTML = '<span class="acc">'+esc(d.obo_id)+'</span><br>'+esc(d.label);
+      b.addEventListener('click', () => {
+        const api = controls[scopeKey] && controls[scopeKey][targetKey];
+        if (api){ api.set(d.obo_id); api.flash(); touch(); }
+        ul.remove(); meter();
+      });
+      li.appendChild(b); ul.appendChild(li);
+    });
+  }catch(e){
+    ul.innerHTML = '<li class="hitmsg err" role="status">' + (offline(e)
+      ? 'ChEBI could not be reached — check the connection. Nothing was looked up.'
+      : 'ChEBI lookup failed (' + esc(e.message) + ').') + '</li>';
+  }
+}
+const DOI_RE = /10\.\d{4,9}\/[^\s"'<>]+/i;
+// trailing punctuation is not part of a DOI; a closing bracket is, only when the DOI opens one too
+function doiOf(v){
+  const m = str(v).match(DOI_RE); if (!m) return null;
+  let d = m[0].replace(/[.,;:]+$/, '');
+  for (;;){
+    const last = d.slice(-1), open = last === ')' ? '(' : last === ']' ? '[' : null;
+    if (!open) break;
+    if (d.split(open).length - 1 >= d.split(last).length - 1) break;
+    d = d.slice(0, -1).replace(/[.,;:]+$/, '');
+  }
+  return d;
+}
+async function doiCheck(v, anchor){
+  const d = doiOf(v);
+  if (!d){ noteAt(anchor, {text: 'No DOI found in that text. A DOI looks like 10.1038/s41596-022-00706-6.', err: true}); return; }
+  noteAt(anchor, {text: 'Resolving ' + d + '\u2026'});
+  let n;
+  try{
+    const r = await fetch('https://api.crossref.org/works/' + encodeURIComponent(d));
+    if (!r.ok) throw new Error(r.status === 404 ? 'not registered' : 'HTTP ' + r.status);
+    const w = (await r.json()).message || {};
+    const title = (w.title||[])[0] || '(untitled)';
+    const journal = (w['container-title']||[])[0] || '';
+    const year = ((w.issued||{})['date-parts']||[[]])[0][0] || '';
+    n = doiNotes[d] = {text: '\u2713 ' + title + (journal ? ' \u00b7 ' + journal : '') + (year ? ' ' + year : ''), err: false};
+  }catch(e){
+    // no connection says nothing about the DOI, so that result is not kept
+    n = offline(e)
+      ? {text: 'Crossref could not be reached \u2014 check the connection. The DOI was not checked, which does not mean it is wrong.', err: true}
+      : (doiNotes[d] = {text: 'That DOI did not resolve (' + e.message + '). Check it before submitting.', err: true});
+  }
+  if (document.contains(anchor)) noteAt(anchor, n);
+}
+
+function setStatus(sel,t,err){ const el=$(sel); el.textContent=t; el.className='status'+(err?' err':''); }
+
+/* =============================== drafts ===============================
+   A draft is checked in full before anything on screen changes: the wrong
+   kind of file, a different datasheet or a malformed block is refused with
+   a message and the sheet stays as it was. Values written by a script
+   (numbers, true/false) are converted to text, and values outside the
+   vocabulary are matched to it or moved to "other" with the wording kept. */
+const safeName = s => str(s).normalize('NFC').replace(/[^\p{L}\p{N}_.-]+/gu, '_').replace(/^_+|_+$/g, '').slice(0, 60);
+function fileBase(){
+  return safeName(outk(state.enzyme,'Unique_identifier') || val(state.enzyme, 'Protein_name')) || 'SCRD2_protein_composition_activity';
+}
+function dl(blob, name){
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+}
+$('#save').addEventListener('click', () => {
+  const data = {_sheet: SHEET, _numbering: NUMBERING, _saved: new Date().toISOString(), enzyme: state.enzyme, measurements: state.measurements};
+  dl(new Blob([JSON.stringify(data, null, 2)], {type:'application/json'}), fileBase() + '_draft.json');
+  dirty = false;
+});
+$('#load').addEventListener('click', () => $('#loadfile').click());
+
+// drafts saved before the notation was unified carry the old spellings; map them on load
+const BAD_KEYS = {'__proto__':1, 'constructor':1, 'prototype':1};
+function migrateLegacy(o){
+  const L = S.legacy_values || {};
+  if (typeof o === 'string') return has(L, o) ? L[o] : o;
+  if (Array.isArray(o)) return o.map(migrateLegacy);
+  if (o && typeof o === 'object'){
+    const r = {};
+    Object.keys(o).forEach(k => { if (!has(BAD_KEYS, k)) r[has(L, k) ? L[k] : k] = migrateLegacy(o[k]); });
+    return r;
+  }
+  return o;
+}
+function canon(list, v){
+  if (!v) return {v: ''};
+  if (list.indexOf(v) > -1) return {v: v};
+  const LV = S.legacy_values || {};
+  if (has(LV, v) && list.indexOf(LV[v]) > -1) return {v: LV[v], fixed: true};
+  const low = v.toLowerCase().trim();
+  let hit = list.filter(x => x.toLowerCase() === low)[0];
+  if (!hit && low.length >= 3){
+    const starts = list.filter(x => !isOther(x) && x.toLowerCase().indexOf(low) === 0);
+    if (starts.length === 1) hit = starts[0];
+  }
+  if (hit) return {v: hit, fixed: true};
+  return list.indexOf('other') > -1 ? {v: 'other', other: v, outside: true} : {v: '', dropped: v};
+}
+function canonInto(o, key, vocab, notes, where){
+  const raw = str(o[key]).trim();
+  if (!raw) return;
+  const c = canon(V[vocab] || [], raw);
+  if (c.fixed && c.v !== raw) notes.fixed.push(where + ': "' + raw + '" read as "' + c.v + '"');
+  if (c.outside){
+    if (!str(o[key + '_other']).trim()) o[key + '_other'] = c.other;
+    notes.outside.push(where + ': "' + raw + '"');
+  }
+  if (c.dropped) notes.outside.push(where + ': "' + raw + '" (not a choice here; left empty)');
+  o[key] = c.v;
+}
+function scalarInto(o, raw, key, notes, where){
+  const v = raw[key];
+  if (v != null && typeof v === 'object'){ notes.dropped.push(where); o[key] = ''; return; }
+  o[key] = str(v);
+}
+
+function cleanScope(raw, fields, notes, where){
+  const o = {};
+  fields.forEach(f => {
+    if (!f.key || f.type === 'derived') return;              // calculated again from the inputs
+    if (!has(raw, f.key)) return;
+    scalarInto(o, raw, f.key, notes, where + ' / ' + disp(f));
+    if (f.prefix) o[f.key] = stripPrefix(f.prefix, o[f.key]);
+    if (has(raw, f.key + '_other')) scalarInto(o, raw, f.key + '_other', notes, where + ' / ' + disp(f));
+    if (f.type === 'select') canonInto(o, f.key, f.vocab, notes, where + ' / ' + disp(f));
+  });
+  return o;
+}
+function importDraft(d0){
+  const kind = Array.isArray(d0) ? 'a list' : d0 === null ? 'nothing (null)' : typeof d0 === 'object' ? null : 'a single ' + typeof d0;
+  if (kind) throw new Error('the file holds ' + kind + ', not a datasheet draft');
+  const other = d0._sheet && sheetTag(d0) !== SHEET ? sheetTag(d0)
+    : has(d0, 'prep') ? 'SCRD3' : (has(d0, 'system') || has(d0, 'templates')) ? 'SCRD1' : null;
+  if (other) throw new Error('this is a draft of ' + String(other).replace(/^SCRD/, 'SCRD ') + ', not of SCRD 2 (Protein composition and activity); open it in that datasheet');
+  if (!d0.enzyme || typeof d0.enzyme !== 'object' || Array.isArray(d0.enzyme))
+    throw new Error('the file has no protein block, so it is not an SCRD 2 draft');
+  if (!Array.isArray(d0.measurements))
+    throw new Error('the file has no list of measurements, so it is not an SCRD 2 draft');
+  const d = migrateLegacy(d0);
+  const notes = {fixed: [], outside: [], dropped: []};
+  renumberBlock(d, 'enzyme', notes);
+  const raw = d.enzyme;
+  const oldTag = /^([NC])-terminal His-tag$/.exec(str(raw.Affinity_tag));
+  if (oldTag){
+    raw.Affinity_tag = 'His-tag';
+    if (!raw.Affinity_tag_position) raw.Affinity_tag_position = oldTag[1] + '-terminal';
+  }
+  const enzyme = cleanScope(raw, S.enzyme, notes, 'Protein');
+  const ss = raw._seqsrc;
+  if (ss && typeof ss === 'object' && !Array.isArray(ss) && str(ss.seq) && str(ss.seq) === str(enzyme.Protein_sequence))
+    enzyme._seqsrc = {source: str(ss.source).slice(0, 200), fetched: str(ss.fetched).slice(0, 20), seq: str(ss.seq)};
+  const ms = [];
+  d.measurements.forEach((m, i) => {
+    if (!m || typeof m !== 'object' || Array.isArray(m)){ notes.dropped.push('measurement ' + (i+1) + ' (not a measurement block)'); return; }
+    const where = 'Measurement ' + (ms.length + 1);
+    const c = cleanScope(m, MEAS_FIELDS, notes, where);
+    c._collapsed = m._collapsed === true;
+    // drafts from before parameters were repeatable keep them at the top level
+    const ps = Array.isArray(m.parameters) && m.parameters.length ? m.parameters : [m];
+    c.parameters = [];
+    ps.forEach((p, k) => {
+      if (!p || typeof p !== 'object' || Array.isArray(p)){ notes.dropped.push(where + ' parameter ' + (k+1)); return; }
+      c.parameters.push(cleanScope(p, PARAM_FIELDS, notes, where + ' / parameter ' + (k+1)));
+    });
+    if (!c.parameters.length) c.parameters.push({});
+    // fields that have since moved up to the measurement are lifted out of the first parameter
+    const src = Array.isArray(m.parameters) && m.parameters[0] && typeof m.parameters[0] === 'object' ? m.parameters[0] : null;
+    if (src){
+      const lifted = cleanScope(src, MEAS_FIELDS, {fixed: [], outside: [], dropped: []}, where);
+      MEAS_FIELDS.forEach(f => {
+        if (!f.key || val(c, f.key) || !val(lifted, f.key)) return;
+        c[f.key] = lifted[f.key];
+        if (lifted[f.key + '_other']) c[f.key + '_other'] = lifted[f.key + '_other'];
+      });
+    }
+    ms.push(c);
+  });
+  return {enzyme: enzyme, measurements: ms, notes: notes};
+}
+function applyState(enzyme, measurements){
+  state.enzyme = enzyme;
+  state.measurements = measurements.map(m => {
+    const c = Object.assign({}, m, {_id: 'm' + (++mid)});
+    c.parameters = (m.parameters || [{}]).map(p => Object.assign(newParam(), p, {_pid: 'p' + (++pid)}));
+    return c;
+  });
+  renderEnzyme();
+  if (!state.measurements.length) addMeasurement(null, true);
+  else { if (state.measurements.every(m => m._collapsed)) state.measurements[0]._collapsed = false; renderMeasurements(); }
+  meter();
+}
+$('#loadfile').addEventListener('change', async e => {
+  const file = e.target.files[0]; e.target.value = '';
+  if (!file) return;
+  let draft;
+  try{
+    let parsed;
+    try{ parsed = JSON.parse(await file.text()); }
+    catch(err){ throw new Error('it is not a JSON file (' + err.message + ')'); }
+    draft = importDraft(parsed);
+  }catch(err){
+    setStatus('#up-status', file.name + ' was not loaded: ' + err.message + '. The sheet was left as it was.', true);
+    $('#up-status').scrollIntoView({behavior:'smooth', block:'center'});
+    return;
+  }
+  if (dirty && !(await ask('Replace the sheet you are working on with ' + file.name + '? Changes since your last saved draft will be lost.', 'Replace'))) return;
+  const before = JSON.parse(JSON.stringify(state));
+  try{
+    applyState(draft.enzyme, draft.measurements);
+  }catch(err){
+    applyState(before.enzyme, before.measurements);
+    setStatus('#up-status', file.name + ' could not be shown (' + err.message + '). The sheet was left as it was.', true);
+    return;
+  }
+  dirty = false;
+  const n = draft.notes, bits = [];
+  if (n.fixed.length) bits.push('matched to the vocabulary: ' + n.fixed.slice(0, 4).join('; ') + (n.fixed.length > 4 ? '; …' : ''));
+  if (n.outside.length) bits.push(n.outside.length + ' value' + (n.outside.length > 1 ? 's' : '') +
+    ' outside the vocabulary moved to “other” with the wording kept: ' + n.outside.slice(0, 4).join('; ') + (n.outside.length > 4 ? '; …' : ''));
+  if (n.dropped.length) bits.push(n.dropped.length + ' entr' + (n.dropped.length > 1 ? 'ies' : 'y') + ' that were not text left out: ' +
+    n.dropped.slice(0, 4).join('; ') + (n.dropped.length > 4 ? '; …' : ''));
+  setStatus('#up-status', 'Loaded ' + file.name + '.' + (bits.length ? ' Check: ' + bits.join('. ') + '.' : ''), bits.length > 0);
+  window.scrollTo({top: 0});
+});
+window.addEventListener('beforeunload', e => { if (dirty){ e.preventDefault(); e.returnValue = ''; } });
+
+/* =========================== Excel generation =========================== */
+const INK='FF1F3B57', MIDC='FF2C5F7C', ACCC='FF3E7C8C', HEADG='FF7F97A8';
+const TIER={R:['Required','FFC6DBEF'],C:['If applicable','FFEDF3F9'],D:['',null],O:['',null]};
+const tier = rq => TIER[rq] || TIER.D;
+const LINK={ UniProt_ID:'https://www.uniprot.org/uniprotkb/',
+             EC_number:'https://www.brenda-enzymes.org/enzyme.php?ecno=',
+             Source_organism_taxid:'https://www.uniprot.org/taxonomy/' };
+const BRD = {style:'thin', color:{argb:'FFC0C6CC'}};
+const NUMERIC = {Value:1, Uncertainty_value:1, n_biological_replicates:1, n_technical_replicates:1,
+                 Temperature_C:1, Enzyme_concentration_value:1, Purity_percentage:1};
+let truncated = 0;
+
+$('#gen').addEventListener('click', generate);
+
+// one column per reported parameter, labelled with its measurement and its parameter
+function exportColumns(){
+  const cols = [];
+  state.measurements.forEach((m,i) => {
+    const ps = m.parameters||[];
+    ps.forEach((p,k) => cols.push({m:m, p:p, i:i,
+      label: 'Measurement ' + (i+1) + (p.Parameter ? ' · ' + outk(p,'Parameter')
+             : ps.length > 1 ? ' · parameter ' + (k+1) : '')}));
+  });
+  if (!cols.length) cols.push({m:state.measurements[0]||{}, p:{}, i:0, label:'Measurement 1'});
+  return cols;
+}
+const valOf = (c, f) => PARAM_KEYS.indexOf(f.key) > -1 ? (visible(f, c.p) ? outk(c.p, f.key) : '') : outk(c.m, f.key);
+const usedBy = (cols, f) => !f.show_when || cols.some(c => visible(f, c.p));
+// the same warning appears whichever file is saved; each entry leads to its box
+function showMissing(extra){
+  const miss = requiredMissing();
+  const box = $('#warnings'); box.innerHTML='';
+  if (miss.length){
+    const w = document.createElement('div');
+    w.className = 'warnbox'; w.setAttribute('role', 'alert'); w.tabIndex = -1;
+    w.innerHTML = '<strong>'+miss.length+' required field'+(miss.length===1?'':'s')+
+      ' still empty.</strong> The file was written anyway, with those cells blank — fill them before submitting.' +
+      '<ul>'+miss.slice(0,20).map((x,i)=>'<li><button type="button" class="jump" data-i="'+i+'">'+esc(x.text)+'</button></li>').join('')+
+      (miss.length>20?'<li>… and '+(miss.length-20)+' more</li>':'')+'</ul>';
+    w.querySelectorAll('.jump').forEach(b => b.addEventListener('click', () => {
+      const x = miss[+b.dataset.i]; focusField(x.sk, x.key);
+    }));
+    box.appendChild(w);
+    markMissing(miss);
+  }
+  if (extra){
+    const w2 = document.createElement('div');
+    w2.className = 'warnbox'; w2.setAttribute('role', 'alert'); w2.tabIndex = -1;
+    w2.innerHTML = extra;
+    box.appendChild(w2);
+  }
+  const first = box.firstElementChild;
+  if (first){ first.scrollIntoView({behavior:'smooth',block:'center'}); first.focus({preventScroll: true}); }
+}
+// spreadsheet programs evaluate a cell that starts with = + - or @; such a cell is
+// written as text, and every cell is quoted so a quote or tab inside cannot break the row
+function tsvSafe(v){
+  let s = String(v == null ? '' : v).replace(/[\t\r\n]+/g, ' ');
+  if (/^[=+@]/.test(s) || (/^-/.test(s) && !NUM_RE.test(s))) s = "'" + s;
+  return '"' + s.replace(/"/g, '""') + '"';
+}
+
+
+function writeTSV(cols){
+  const line = xs => xs.map(tsvSafe).join('\t') + '\r\n';
+  let tsv = line(['Synthetic Cell Reporting Datasheet 2 - Protein composition and activity', 'generated ' + todayISO()]) + '\r\n';
+  tsv += line(['I. PROTEIN IDENTITY AND PREPARATION']) + line(['Field','Requirement','Value']);
+  S.enzyme.forEach(f => { if (f.key) tsv += line([disp(f), tier(reqOf(f))[0], outk(state.enzyme, f.key)]); });
+  tsv += '\r\n' + line(['II. MEASUREMENTS']) + line(['Field','Requirement'].concat(cols.map(c => c.label)));
+  S.measurement.forEach(f => { if (f.key && usedBy(cols, f)) tsv += line([disp(f), tier(reqOf(f))[0]].concat(cols.map(c => valOf(c, f)))); });
+  tsv += '\r\n' + line(['FIELD DEFINITIONS']) + line(['Field','Machine-readable name','Definition']);
+  S.enzyme.concat(S.measurement).forEach(f => { if (f.key) tsv += line([disp(f), f.label, (f.help||'') + (f.reference ? ' — ' + f.reference : '')]); });
+  dl(new Blob(['﻿' + tsv],{type:'text/tab-separated-values;charset=utf-8'}), fileBase()+'_SCRD2_protein_composition_activity.tsv');
+}
+
+async function generate(){
+  const cols = exportColumns();
+  if (typeof ExcelJS === 'undefined'){
+    showMissing('The Excel library could not be loaded, so a tab-separated file (.tsv) was saved '+
+      'instead. It opens in Excel and keeps the protein and measurement blocks apart, each with its own header row.');
+    writeTSV(cols);
+    return;
+  }
+  try{
+    truncated = 0;
+    const buf = await buildXlsx(cols);
+    showMissing(truncated ? truncated + ' cell' + (truncated > 1 ? 's were' : ' was') + ' longer than a spreadsheet cell can hold ' +
+      '(32,767 characters) and ' + (truncated > 1 ? 'were' : 'was') + ' cut short, marked “[truncated]”.' : '');
+    dl(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}), fileBase()+'_SCRD2_protein_composition_activity.xlsx');
+  }catch(err){
+    showMissing('The spreadsheet could not be built (' + esc(err.message) + '), so a tab-separated file (.tsv) was saved instead. ' +
+      'It opens in Excel with the same content.');
+    writeTSV(cols);
+  }
+}
+
+async function buildXlsx(cols){
+  const wb = new ExcelJS.Workbook();
+  const ws = wb.addWorksheet('SCRD 2 Protein comp & activity', {views:[{state:'frozen', xSplit:3}]});
+  const n = cols.length;
+  const LAST = 3 + n;
+  ws.getColumn(1).width = 2; ws.getColumn(2).width = 34; ws.getColumn(3).width = 13;
+  for (let i=0;i<n;i++) ws.getColumn(4+i).width = 46;
+
+  let r = 2;
+  set(ws,r,2,'Synthetic Cell Reporting Datasheet 2  ·  Protein composition and activity',{bold:true,size:14,color:INK}); r++;
+  set(ws,r,2,'One protein per sheet  ·  generated '+todayISO(),
+      {size:9,italic:true,color:'FF7F7F7F'}); r+=2;
+
+  r = bar(ws,r,'I. PROTEIN IDENTITY AND PREPARATION',INK,LAST);
+  r = headRow(ws,r,['Field','Requirement','Value'],LAST);
+  S.enzyme.forEach(f=>{
+    if (f.section){ r = bar(ws,r,f.section,ACCC,LAST); return; }
+    const v = outk(state.enzyme, f.key);
+    // a TC number has no BRENDA page, so only an EC number is linked
+    const linkable = LINK[f.key] && v && (f.key !== 'EC_number' || /^\d+\.\d+\.\d+\.\d+$/.test(v)) &&
+                     (f.key !== 'UniProt_ID' || ACC_RE.test(v));
+    fieldRow(ws,r,f,[v], linkable ? [LINK[f.key]+encodeURIComponent(v.replace('NCBITaxon:',''))] : null);
+    r++;
+  });
+  r++;
+
+  r = bar(ws,r,'II. MEASUREMENTS',INK,LAST);
+  r = headRow(ws,r,['Field','Requirement'].concat(cols.map(c => c.label)),LAST);
+  S.measurement.forEach(f=>{
+    if (f.group){ r = bar(ws,r,f.group,ACCC,LAST); return; }
+    if (!usedBy(cols, f)) return;
+    const vals = cols.map(c => valOf(c, f));
+    let links = null;
+    if (f.key.indexOf('ChEBI') > -1)
+      links = vals.map(v => /^CHEBI:\d+$/i.test(v) ? 'https://www.ebi.ac.uk/chebi/searchId.do?chebiId='+v.toUpperCase() : null);
+    else if (f.lookup === 'doi')
+      links = vals.map(v => { const d = doiOf(v); return d ? 'https://doi.org/' + d : null; });
+    fieldRow(ws,r,f,vals,links); r++;
+  });
+  r+=2;
+
+  r = bar(ws,r,'FIELD DEFINITIONS',MIDC,LAST);
+  r = headRow(ws,r,['Field','Machine-readable name','Definition'],LAST);
+  S.enzyme.concat(S.measurement).forEach(f=>{
+    if (!f.key) return;
+    set(ws,r,2,disp(f),{bold:true,size:9,color:INK,wrap:true});
+    set(ws,r,3,f.label,{size:8,color:'FF595959',wrap:true});
+    set(ws,r,4,(f.help||'') + (f.reference ? '  — ' + f.reference : ''),
+        {size:9,color:'FF595959',wrap:true});
+    r++;
+  });
+  r++;
+  set(ws,r,2,"Conventions: µ is micro; exponents in ASCII (s^-1, M^-1 s^-1, µg mL^-1). "+
+             "'not applicable' and 'not determined' are deliberate entries, an empty cell is not.",
+      {size:9,italic:true,color:'FF7F7F7F'});
+
+  return wb.xlsx.writeBuffer();
+}
+
+function set(ws,row,col,val,o){
+  o=o||{};
+  const c = ws.getCell(row,col);
+  if (typeof val === 'string' && val.length > 32000){ val = val.slice(0,32000) + ' …[truncated]'; truncated++; }
+  c.value = val;
+  c.font = {name:'Arial', size:o.size||10, bold:!!o.bold, italic:!!o.italic,
+            color:{argb:o.color||'FF000000'}, underline:!!o.underline};
+  c.alignment = {vertical:'top', wrapText:!!o.wrap};
+  if (o.fill) c.fill = {type:'pattern',pattern:'solid',fgColor:{argb:o.fill}};
+  if (o.border) c.border = {top:BRD,left:BRD,bottom:BRD,right:BRD};
+  return c;
+}
+function bar(ws,row,text,fill,last){
+  ws.mergeCells(row,2,row,last);
+  const c = set(ws,row,2,text,{bold:true,size:10,color:'FFFFFFFF',fill:fill});
+  c.alignment = {vertical:'middle'};
+  for (let k=2;k<=last;k++) ws.getCell(row,k).fill={type:'pattern',pattern:'solid',fgColor:{argb:fill}};
+  ws.getRow(row).height = 17;
+  return row+1;
+}
+function headRow(ws,row,labels,last){
+  labels.forEach((t,i)=> set(ws,row,2+i,t,{bold:true,size:9,color:'FFFFFFFF',fill:HEADG,border:true,wrap:true}));
+  for (let k=2;k<=last;k++) if (!ws.getCell(row,k).value)
+    ws.getCell(row,k).fill={type:'pattern',pattern:'solid',fgColor:{argb:HEADG}};
+  return row+1;
+}
+// a plain number goes in as a number, keeping the decimals it was given with
+function numCell(c, key, v){
+  if (!NUMERIC[key] || typeof v !== 'string' || !NUM_RE.test(v.trim())) return;
+  const t = v.trim();
+  c.value = parseFloat(t);
+  if (/e/i.test(t)){
+    const mant = t.split(/e/i)[0], d = (mant.split('.')[1] || '').length;
+    c.numFmt = '0' + (d ? '.' + '0'.repeat(d) : '') + 'E+00';
+  } else {
+    const d = (t.split('.')[1] || '').length;
+    c.numFmt = d ? '0.' + '0'.repeat(d) : '0';
+  }
+}
+
+function fieldRow(ws,row,f,vals,links){
+  set(ws,row,2,disp(f),{bold:true,size:10,color:INK,wrap:true,border:true});
+  const rq = reqOf(f);
+  set(ws,row,3,tier(rq)[0],{size:9,color:'FF404040',fill:tier(rq)[1]||undefined,border:true});
+  vals.forEach((v,i)=>{
+    const c = set(ws,row,4+i,v,{size:10,wrap:true,border:true});
+    if (links && links[i]){
+      c.value = {text:v, hyperlink:links[i]};
+      c.font = {name:'Arial',size:10,color:{argb:'FF0563C1'},underline:true};
+    } else numCell(c, f.key, v);
+  });
+}
+
+/* ================================ boot ================================ */
+$('#up-go').addEventListener('click', uniprot);
+$('#up-q').addEventListener('keydown', e=>{ if(e.key==='Enter') uniprot(); });
+$('#add-m').addEventListener('click', ()=>addMeasurement());
+$('#fold-all').addEventListener('click', foldAll);
+function sheetHasData(){
+  return scopeHasData(state.enzyme, S.enzyme.filter(f => f.type !== 'derived')) || state.measurements.some(measurementHasData);
+}
+$('#demo').addEventListener('click', async ()=>{
+  if (sheetHasData() && !(await ask('Replace everything on the sheet with the worked example? What you typed will be lost unless you save a draft first.', 'Replace with example'))) return;
+  const ex = JSON.parse(JSON.stringify(S.example));
+  applyState(ex.enzyme, ex.measurements.map(m => Object.assign({_collapsed:false}, m)));
+  dirty = false;
+  setStatus('#up-status','Example loaded. The numbers are fabricated — replace them.');
+});
+$('#clear').addEventListener('click', async () => {
+  if (sheetHasData() && !(await ask('Clear the whole sheet? Everything typed will be lost unless you save a draft first.', 'Clear the sheet'))) return;
+  applyState({}, []);
+  dirty = false;
+  setStatus('#up-status', 'The sheet is empty.');
+  window.scrollTo({top: 0});
+});
+function showDefs(on){
+  document.body.classList.toggle('show-defs', on);
+  $('#defs').setAttribute('aria-pressed', on ? 'true' : 'false');
+  $('#defs').textContent = on ? 'Hide definitions' : 'Show definitions';
+  try{ localStorage.setItem('scrd-defs', on ? '1' : ''); }catch(e){}
+}
+$('#defs').addEventListener('click', () => showDefs(!document.body.classList.contains('show-defs')));
+try{ if (localStorage.getItem('scrd-defs')) showDefs(true); }catch(e){}
+window.addEventListener('load', ()=>{
+  $('#libnote').textContent = (typeof ExcelJS==='undefined') ? 'Excel library offline — export falls back to .tsv' : '';
+});
+window.controls = controls; window.appState = state;
+renderEnzyme();
+// the sheet always opens at the top, where filling in starts
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+addMeasurement(null, true);
+window.scrollTo(0, 0);
+meter();
+dirty = false;
+</script>
+</body>
+</html>
