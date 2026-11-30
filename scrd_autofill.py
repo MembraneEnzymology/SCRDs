@@ -4,9 +4,10 @@ scrd_autofill.py - from a DOI (or a local PDF / text file) to a Synthetic Cell
 Reporting Datasheet draft.
 
 Pipeline
+    0. discover   find the three datasheets and work out which is which
     1. retrieve   metadata and, where possible, full text (Crossref, Unpaywall,
                   Europe PMC, bioRxiv) - or a local PDF / text file
-    2. classify   score the text against SCRD 1 / 2 / 3 and pick the best fit
+    2. classify   score the text against the three datasheets and pick the best fit
     3. extract    pull out the fields that can be found reliably
     4. build      assemble a draft in the exact shape the SCRD HTML tool loads
     5. validate   report every empty REQUIRED field and every invalid value
@@ -16,9 +17,17 @@ the text, and every filled field is listed in the provenance block with the
 sentence it came from, so a human can check it. Everything else is left empty
 for someone to complete in the form.
 
+Nothing is keyed on an SCRD number or a file name. Each datasheet is recognised
+from the structure of the schema embedded in its HTML and its number and title
+are read back out of the file, because both have been changed before: the
+genetic-material and protein sheets were once numbered the other way round.
+Run with --list-sheets to see what the script found.
+
 Usage
     python scrd_autofill.py 10.1111/febs.15337 --email you@university.nl
-    python scrd_autofill.py --pdf paper.pdf  --scrd 3
+    python scrd_autofill.py --list-sheets                     # which sheet is which
+    python scrd_autofill.py --pdf paper.pdf  --sheet vesicle  # by subject
+    python scrd_autofill.py --pdf paper.pdf  --scrd 3         # by printed number
     python scrd_autofill.py --text methods.txt --out drafts/
     python scrd_autofill.py 10.1038/s41467-022-29272-x --llm   # optional LLM pass
 
@@ -58,20 +67,29 @@ import urllib.request
 UA = "scrd-autofill/1.0 (synthetic cell reporting datasheets; mailto:%s)"
 
 # --------------------------------------------------------------------------
-# 0. where the datasheet HTML files live
+# 0. finding and identifying the datasheets
 # --------------------------------------------------------------------------
-# Point these at your copies of the datasheets. The schema is read straight out
-# of the HTML, so the script follows the datasheets whenever they are revised -
-# new fields, renamed vocabularies and changed units are picked up automatically.
-SCRD_FILES = {
-    1: "SCRD1_Functional_Proteins.html",
-    2: "SCRD2_Nucleic_Acids_and_Cell-Free_Expression.html",
-    3: "SCRD3_Vesicles.html",
-}
-SCRD_TITLES = {
-    1: "Functional proteins",
-    2: "Nucleic acids and cell-free expression",
-    3: "Vesicles",
+# The datasheets have been renumbered and retitled before and may be again, so
+# nothing here is keyed on an SCRD number or a file name. Each datasheet is
+# recognised from the structure of the schema embedded in its HTML, and its
+# number and title are read back out of the file. The three internal keys below
+# are the only stable names in this script.
+#
+#   "genetic"  genetic material and cell-free expression   (system/template/condition)
+#   "protein"  protein composition and activity            (enzyme/measurement)
+#   "vesicle"  vesicle systems                             (prep/lipids/measurement)
+#
+# At the time of writing these are SCRD 1, 2 and 3 respectively; before that the
+# first two were numbered the other way round. Identification by structure means
+# a future renumbering needs no change to the code.
+
+SHEET_KEYS = ("genetic", "protein", "vesicle")
+
+FINGERPRINTS = {
+    # key -> (blocks that must all be present, blocks that must be absent)
+    "vesicle": ({"prep", "lipid_fields"}, set()),
+    "genetic": ({"system", "template", "condition", "output_row"}, set()),
+    "protein": ({"enzyme", "measurement"}, {"prep", "template"}),
 }
 
 
@@ -87,14 +105,100 @@ def load_schema(path: str) -> dict:
     return json.loads(m.group(1))
 
 
-def find_schema_dir(explicit: Optional[str]) -> str:
-    for cand in [explicit, os.getcwd(), os.path.dirname(os.path.abspath(__file__))]:
-        if cand and all(os.path.exists(os.path.join(cand, f)) for f in SCRD_FILES.values()):
-            return cand
+def _html_title(path: str) -> str:
+    try:
+        with open(path, encoding="utf-8") as fh:
+            head = fh.read(20000)
+    except OSError:
+        return ""
+    for pat in (r"<h1[^>]*>(.*?)</h1>", r"<title[^>]*>(.*?)</title>"):
+        m = re.search(pat, head, re.S | re.I)
+        if m:
+            t = re.sub(r"<[^>]+>", "", m.group(1))
+            t = html_unescape(t)
+            t = unicodedata.normalize("NFKC", t).strip()
+            return re.sub(r"\s+", " ", t)
+    return ""
+
+
+def html_unescape(s: str) -> str:
+    try:
+        import html as _html
+        return _html.unescape(s)
+    except Exception:
+        return s
+
+
+@dataclass
+class Sheet:
+    """One datasheet as found on disk: what it is, what it is called, where it is."""
+    key: str                  # stable internal name: genetic / protein / vesicle
+    path: str
+    number: Optional[int]     # SCRD number as printed on the sheet, if it has one
+    title: str
+    schema: dict
+
+    @property
+    def label(self) -> str:
+        n = f"SCRD {self.number}" if self.number else "SCRD ?"
+        return f"{n} ({self.title})" if self.title else n
+
+    @property
+    def prefix(self) -> str:
+        """Identifier prefix used in Related_datasheets, e.g. 'SCRD2-'."""
+        return f"SCRD{self.number}-" if self.number else "SCRD-"
+
+    @property
+    def filestem(self) -> str:
+        return f"SCRD{self.number}" if self.number else f"SCRD-{self.key}"
+
+
+def identify(path: str) -> Optional[Sheet]:
+    """Work out which datasheet an HTML file holds, from the schema's structure."""
+    try:
+        schema = load_schema(path)
+    except Exception:
+        return None
+    blocks = set(schema.keys())
+    for key, (need, forbid) in FINGERPRINTS.items():
+        if need <= blocks and not (forbid & blocks):
+            title = _html_title(path)
+            # The number is printed on the sheet ("... Datasheet 2 - Protein ...");
+            # fall back to the file name only if the sheet itself does not say.
+            m = (re.search(r"(?:SCRD|Datasheet)\s*(\d+)", title, re.I)
+                 or re.search(r"SCRD\s*(\d+)", os.path.basename(path), re.I))
+            # drop whatever boilerplate precedes the subject, however it is worded
+            title = re.sub(r"^.*?(?:SCRD|Datasheet)\s*\d+\s*[-–—:|]*\s*", "", title,
+                           flags=re.I).strip()
+            title = title or _html_title(path)
+            return Sheet(key, path, int(m.group(1)) if m else None, title, schema)
+    return None
+
+
+def discover_sheets(explicit: Optional[str]) -> Dict[str, Sheet]:
+    """Find the three datasheets, wherever they are and whatever they are called."""
+    cands = [explicit] if explicit else []
+    cands += [os.getcwd(), os.path.dirname(os.path.abspath(__file__))]
+    for d in cands:
+        if not d or not os.path.isdir(d):
+            continue
+        found: Dict[str, Sheet] = {}
+        for name in sorted(os.listdir(d)):
+            if not name.lower().endswith((".html", ".htm")):
+                continue
+            sh = identify(os.path.join(d, name))
+            if sh and sh.key not in found:
+                found[sh.key] = sh
+        if len(found) == 3:
+            return found
+        if found and explicit:
+            raise SystemExit(
+                f"Only found {sorted(found)} in {d}; missing "
+                f"{sorted(set(SHEET_KEYS) - set(found))}.")
     raise SystemExit(
         "Could not find the three SCRD html files. Put them next to this script, "
-        "or pass --schema-dir /path/to/them."
-    )
+        "or pass --schema-dir /path/to/them. They are recognised by their content, "
+        "so the file names and SCRD numbers do not matter.")
 
 
 # --------------------------------------------------------------------------
@@ -272,8 +376,9 @@ def retrieve(args) -> Paper:
 # 2. classification
 # --------------------------------------------------------------------------
 # Weighted terms. Weight 3 = only this datasheet, 2 = strong, 1 = supporting.
-CLASSIFIER: Dict[int, List[Tuple[str, int]]] = {
-    1: [
+# Keyed by the stable internal names, never by SCRD number.
+CLASSIFIER: Dict[str, List[Tuple[str, int]]] = {
+    "protein": [
         (r"\bk ?cat\b", 3), (r"\bK ?M\b", 3), (r"\bV ?MAX\b", 3), (r"turnover number", 3),
         (r"michaelis", 3), (r"\bk ?on\b", 2), (r"\bk ?off\b", 2), (r"\bK ?[di]\b", 2),
         (r"specific activity", 2), (r"enzyme assay", 2), (r"active[- ]site titration", 3),
@@ -281,8 +386,9 @@ CLASSIFIER: Dict[int, List[Tuple[str, int]]] = {
         (r"substrate inhibition", 2), (r"antiport|symport|uniport|transporter", 2),
         (r"critical concentration", 3), (r"persistence length", 3), (r"polymeriz", 2),
         (r"co-?sedimentation", 2), (r"binding stoichiometry", 2),
+        (r"\bS0\.5\b", 2), (r"Hill coefficient", 2), (r"tight-?binding", 2),
     ],
-    2: [
+    "genetic": [
         (r"PURE ?frex|PURExpress|PURE system", 3), (r"myTXTL|TX-?TL", 3),
         (r"cell-?free (protein )?(expression|synthesis)", 3), (r"\bS30\b|\bS12\b", 3),
         (r"lysate", 2), (r"ribosom", 2), (r"T7 (RNA )?polymerase", 2),
@@ -290,8 +396,9 @@ CLASSIFIER: Dict[int, List[Tuple[str, int]]] = {
         (r"promoter", 2), (r"transcription", 2), (r"translation", 2),
         (r"sfGFP|deGFP|mCherry|luciferase", 1), (r"creatine phosphate", 2),
         (r"protein yield", 2), (r"in vitro transcription", 2),
+        (r"Shine-?Dalgarno", 3), (r"terminator efficiency", 3),
     ],
-    3: [
+    "vesicle": [
         (r"\bGUVs?\b", 3), (r"\bLUVs?\b", 3), (r"\bSUVs?\b", 3), (r"liposom", 3),
         (r"vesicl", 3), (r"proteoliposom", 3), (r"extrusion|extruded", 3),
         (r"electroformation", 3), (r"emulsion transfer|inverted emulsion|cDICE", 3),
@@ -300,6 +407,8 @@ CLASSIFIER: Dict[int, List[Tuple[str, int]]] = {
         (r"encapsulat", 2), (r"lamellarit|unilamellar", 3), (r"cryo-?EM|cryo-?TEM", 1),
         (r"dynamic light scattering|\bDLS\b", 2), (r"supported lipid bilayer", 1),
         (r"polydispersity|\bPDI\b", 2), (r"osmolality|osmotic", 1),
+        (r"bacteria-?sized vesicle|\bBsV\b", 3), (r"zeta potential", 2),
+        (r"octanol-?assisted|\bOLA\b", 3),
     ],
 }
 
@@ -315,30 +424,31 @@ def pretty(pattern: str) -> str:
 
 @dataclass
 class Verdict:
-    scores: Dict[int, int]
-    primary: int
-    secondary: List[int]
-    hits: Dict[int, List[str]]
+    scores: Dict[str, int]
+    primary: str
+    secondary: List[str]
+    hits: Dict[str, List[str]]
 
-    def explain(self) -> str:
+    def explain(self, sheets: Dict[str, "Sheet"]) -> str:
         out = []
-        for s in sorted(self.scores, key=lambda k: -self.scores[k]):
-            terms = ", ".join(sorted(set(self.hits[s]))[:8])
-            out.append(f"   SCRD {s} ({SCRD_TITLES[s]}): score {self.scores[s]:>4}   {terms}")
+        for k in sorted(self.scores, key=lambda k: -self.scores[k]):
+            terms = ", ".join(sorted(set(self.hits[k]))[:8])
+            label = sheets[k].label if k in sheets else k
+            out.append(f"   {label}: score {self.scores[k]:>4}   {terms}")
         return "\n".join(out)
 
 
 def classify(paper: Paper, min_score: int = 10) -> Verdict:
     text = paper.text
     scores, hits = {}, {}
-    for scrd, terms in CLASSIFIER.items():
+    for key, terms in CLASSIFIER.items():
         total, found = 0, []
         for pat, w in terms:
             n = len(re.findall(pat, text, re.I))
             if n:
                 total += w * min(n, 8)        # cap so one word cannot dominate
                 found.append(pretty(pat))
-        scores[scrd], hits[scrd] = total, found
+        scores[key], hits[key] = total, found
     primary = max(scores, key=lambda k: scores[k])
     best = scores[primary]
     # A second datasheet is generated on its own evidence, not relative to the winner:
@@ -405,7 +515,7 @@ def extract_common(text: str) -> Dict[str, Found]:
     return out
 
 
-# ---- SCRD 1 ----------------------------------------------------------------
+# ---- protein composition and activity --------------------------------------
 PARAM_PATTERNS = [
     ("Km", rf"\bK\s?_?M\b[^.]{{0,40}}?of\s+({NUM})\s*(µM|uM|mM|nM|M)\s*(?:{PM}\s*({NUM}))?"),
     ("Km", rf"\bK\s?_?M\b[^.]{{0,25}}?({NUM})\s*{PM}\s*({NUM})\s*(µM|uM|mM|nM|M)"),
@@ -419,7 +529,20 @@ PARAM_PATTERNS = [
 ]
 
 
-def extract_scrd1(text: str, paper: Paper) -> Tuple[Dict[str, Found], List[Dict[str, Found]]]:
+STORAGE_MAP = [
+    (r"flash[- ]froz\w+[^.]{0,40}?(?:-\s?80|liquid nitrogen)|froz\w+ in liquid (?:N2|nitrogen)[^.]{0,30}?-\s?80",
+     "flash-frozen in liquid N2, stored at -80 °C"),
+    (r"stored in liquid (?:N2|nitrogen)|kept in liquid (?:N2|nitrogen)", "stored in liquid N2"),
+    (r"lyophilis|lyophiliz|freeze-?dried", "lyophilised"),
+    (r"stored at\s*-\s?80\s*°?\s?C", "-80 °C"),
+    (r"stored at\s*-\s?20\s*°?\s?C", "-20 °C"),
+    (r"stored (?:at|on)\s*(?:4\s*°?\s?C|ice)", "4 °C"),
+    (r"freshly (?:prepared|purified)|used (?:immediately|the same day)|without (?:freezing|storage)",
+     "freshly prepared, not stored"),
+]
+
+
+def extract_protein(text: str, paper: Paper) -> Tuple[Dict[str, Found], List[Dict[str, Found]]]:
     enz: Dict[str, Found] = {}
     f = first(text, r"\bEC\s*(\d+\.\d+\.\d+\.\d+)", 1)
     if f:
@@ -434,13 +557,36 @@ def extract_scrd1(text: str, paper: Paper) -> Tuple[Dict[str, Found], List[Dict[
     f = first(text, r"expressed in\s+([A-Z][\w.]*\s+\w+[^,.;()]{0,30})", 1)
     if f:
         enz["Production_host"] = f
-    if re.search(r"His[- ]?tag|6\s?x\s?His|10\s?x\s?His|poly-?histidine", text, re.I):
-        m = re.search(r"(N-|C-)?terminal\s+(\d{1,2})?\s?His", text, re.I)
-        side = (m.group(1) or "").upper() if m else ""
-        enz["Affinity_tag"] = Found(
-            "N-terminal His-tag" if side.startswith("N") else
-            ("C-terminal His-tag" if side.startswith("C") else "other"),
-            sentence_around(text, m) if m else "His-tag mentioned")
+    # The tag and the terminus it sits on are two separate fields: the vocabulary
+    # holds 'His-tag', 'Strep-II', 'MBP' ... and the position is chosen alongside it.
+    for pat, tag in [(r"His[- ]?tag|\d{1,2}\s?x\s?His|poly-?histidine|His\d", "His-tag"),
+                     (r"Strep-?(?:II|tag)", "Strep-II"),
+                     (r"\bMBP\b|maltose-?binding protein", "MBP"),
+                     (r"\bGST\b|glutathione S-?transferase", "GST"),
+                     (r"\bSUMO\b", "SUMO"),
+                     (r"FLAG-?tag", "FLAG")]:
+        m = re.search(pat, text, re.I)
+        if not m:
+            continue
+        enz["Affinity_tag"] = Found(tag, sentence_around(text, m))
+        mp = re.search(r"\b([NC])[- ]?terminal(?:ly)?[^.]{0,30}?(?:His|Strep|MBP|GST|SUMO|FLAG|tag)"
+                       r"|(?:His|Strep|MBP|GST|SUMO|FLAG)[- ]?tag[^.]{0,25}?at the\s+([NC])[- ]?termin",
+                       text, re.I)
+        if mp:
+            side = (mp.group(1) or mp.group(2) or "").upper()
+            enz["Affinity_tag_position"] = Found(
+                "N-terminal" if side == "N" else "C-terminal", sentence_around(text, mp))
+        if re.search(r"tag was (?:removed|cleaved)|after (?:tag )?cleavage|cleaved (?:tag|before)",
+                     text, re.I):
+            enz["Affinity_tag"] = Found(
+                "tag cleaved before assay",
+                first(text, r"tag was (?:removed|cleaved)|after (?:tag )?cleavage").evidence)
+        break
+    for pat, val in STORAGE_MAP:
+        m = re.search(pat, text, re.I)
+        if m:
+            enz["Storage"] = Found(val, sentence_around(text, m))
+            break
     if re.search(r"A ?280|extinction coefficient", text, re.I):
         enz["Concentration_method"] = Found(
             "A280 with calculated extinction coefficient",
@@ -450,17 +596,51 @@ def extract_scrd1(text: str, paper: Paper) -> Tuple[Dict[str, Found], List[Dict[
     if re.search(r"SEC-?MALS|multi-?angle light scattering", text, re.I):
         enz["Purity_method"] = Found("size-exclusion chromatography",
                                      "SEC / SEC-MALS mentioned")
+    elif re.search(r"SDS[-/ ]?PAGE", text, re.I):
+        enz["Purity_method"] = Found(
+            "other", "SDS-PAGE mentioned, but the datasheet distinguishes densitometry from "
+                     "a plain gel; set this by hand - CHECK")
+    m = re.search(r"\b(monomer|dimer|trimer|tetramer|pentamer|hexamer|octamer|dodecamer)\b", text, re.I)
+    if m:
+        enz["Oligomeric_state"] = Found(m.group(1).lower(), sentence_around(text, m))
+    m = re.search(r"((?:Ni2?\+?-?(?:NTA|Sepharose)|nickel|immobilised metal|IMAC|Strep-?Tactin|"
+                  r"glutathione|amylose)[^.;]{0,60})", text, re.I)
+    if m:
+        enz["Purification_method"] = Found(" ".join(m.group(1).split()), sentence_around(text, m))
     if re.search(r"active[- ]site titration", text, re.I):
         enz["Active_fraction_method"] = Found("active-site titration", "active-site titration mentioned")
     else:
         enz["Active_fraction"] = Found("not determined",
                                        "no active-site titration found in the text - CHECK")
-    cls = "enzyme"
-    if re.search(r"antiport|symport|uniport|transport(er|ed)\b", text, re.I):
-        cls = "transporter"
-    if re.search(r"critical concentration|persistence length|filament|polymeriz", text, re.I):
-        cls = "structural protein"
-    enz["Protein_class"] = Found(cls, f"classified from the text as '{cls}' - CHECK")
+    # Protein class is a required field, so a wrong value is worse than a flagged one.
+    # Methods sections mention neighbouring proteins in passing, so the classes are
+    # scored against each other rather than decided by the last pattern that matches.
+    class_signals = {
+        "enzyme": [r"\bk ?cat\b", r"\bK ?M\b", r"\bV ?MAX\b", r"michaelis", r"turnover number",
+                   r"specific activity", r"\bEC \d+\.\d+", r"substrate inhibition",
+                   r"catalys|catalyz", r"initial rate"],
+        "transporter": [r"antiport", r"symport", r"uniport", r"\btranslocat",
+                        r"uptake (?:assay|rate|of)", r"\bproteoliposom",
+                        r"membrane potential", r"counter-?substrate"],
+        "structural protein": [r"critical concentration", r"persistence length",
+                               r"\bfilament", r"polymeri[sz]", r"\bbundl",
+                               r"co-?sedimentation", r"elongation rate"],
+        "binding protein or receptor": [r"\bK ?[dD]\b", r"binding stoichiometry",
+                                        r"equilibrium binding", r"\bSPR\b", r"\bITC\b",
+                                        r"anisotropy", r"\bligand\b"],
+    }
+    tally = {c: sum(len(re.findall(p, text, re.I)) for p in pats)
+             for c, pats in class_signals.items()}
+    best = max(tally, key=lambda c: tally[c])
+    runner = sorted(tally.values(), reverse=True)[1] if len(tally) > 1 else 0
+    if tally[best]:
+        note = (f"read as '{best}' from {tally[best]} matching term(s) "
+                f"({', '.join(f'{c}:{n}' for c, n in sorted(tally.items(), key=lambda x: -x[1]) if n)})"
+                f" - CHECK")
+        if runner and tally[best] - runner <= 1:
+            note = ("AMBIGUOUS: " + note + ". The text points at more than one class almost "
+                    "equally; a datasheet describes one protein, so confirm which one this is")
+        enz["Protein_class"] = Found(best, note)
 
     common = extract_common(text)
     meas: List[Dict[str, Found]] = []
@@ -497,33 +677,75 @@ def extract_scrd1(text: str, paper: Paper) -> Tuple[Dict[str, Found], List[Dict[
     return enz, meas[:12]
 
 
-# ---- SCRD 3 ----------------------------------------------------------------
+# ---- vesicle systems -------------------------------------------------------
+# Ordered most specific first. The right-hand value must exist in the datasheet's
+# formation_method vocabulary; anything that does not is dropped with a note
+# rather than written, so an added or renamed method never breaks the draft.
 FORMATION_MAP = [
+    (r"cDICE", "cDICE"),
+    (r"octanol-?assisted|\bOLA\b|microfluidic double emulsion",
+     "microfluidic double emulsion (e.g. OLA)"),
+    (r"microfluidic jetting|\bjetting\b", "microfluidic jetting"),
+    (r"emulsion transfer|inverted emulsion|double emulsion",
+     "emulsion transfer (inverted emulsion)"),
     (r"electroformation", "electroformation"),
-    (r"emulsion transfer|inverted emulsion|cDICE|double emulsion", "emulsion transfer (inverted emulsion)"),
-    (r"gel-?assisted swelling|PVA|agarose swelling", "gel-assisted swelling"),
-    (r"glass bead", "glass-bead method"),
-    (r"microfluidic|octanol-assisted|jetting", "microfluidics"),
-    (r"detergent removal|Bio-?Beads|destabili[sz]ed with (Triton|DDM)", "detergent removal"),
+    (r"gel-?assisted swelling|PVA[- ]assisted|agarose[- ]assisted swelling",
+     "gel-assisted swelling"),
+    (r"bead-?assisted swelling|glass[- ]bead", "bead-assisted swelling"),
+    (r"detergent removal|Bio-?Beads|destabili[sz]ed with (?:Triton|DDM|OG)",
+     "detergent removal"),
     (r"extrud|extrusion", "film hydration + freeze-thaw + extrusion"),
+    (r"freeze[-– ]?thaw", "film hydration + freeze-thaw"),
+    (r"(?:tip|bath|probe)[- ]sonicat|sonicated to clarity", "sonication"),
+    (r"(?:film|lipid film) (?:was )?(?:re)?hydrat|swelling of the (?:lipid )?film",
+     "film hydration (swelling) only"),
+]
+
+SYSTEM_TYPE_MAP = [
+    (r"bacteria-?sized vesicle|\bBsV\b", "BsV"),
+    (r"\bGUVs?\b|giant unilamellar", "GUV"),
+    (r"\bSUVs?\b|small unilamellar", "SUV"),
+    (r"\bLUVs?\b|large unilamellar|proteoliposom", "LUV"),
 ]
 
 
-def extract_scrd3(text: str, schema: dict) -> Tuple[Dict[str, Found], List[Dict[str, Found]], List[dict]]:
+def pick_vocab(vocab: List[str], prefix: str) -> Optional[str]:
+    """Find the vocabulary entry that starts with a short class name such as 'GUV'.
+    The entries carry their size ranges ('GUV (1 - 100 µm)') and those ranges have
+    been edited before, so they are never hard-coded here."""
+    for v in vocab:
+        if v.upper().startswith(prefix.upper()):
+            return v
+    for v in vocab:                      # 'BsV (bacteria-sized vesicle) (1 - 5 µm)'
+        if prefix.upper() in v.upper():
+            return v
+    return None
+
+
+def extract_vesicle(text: str, schema: dict) -> Tuple[Dict[str, Found], List[Dict[str, Found]], List[dict]]:
     prep: Dict[str, Found] = {}
     sys_vocab = schema["vocab"].get("system_type", [])
-    if re.search(r"\bGUVs?\b|giant unilamellar", text, re.I):
-        pick = next((v for v in sys_vocab if v.startswith("GUV")), None)
-    elif re.search(r"\bSUVs?\b|small unilamellar", text, re.I):
-        pick = next((v for v in sys_vocab if v.startswith("SUV")), None)
-    else:
-        pick = next((v for v in sys_vocab if v.startswith("LUV")), None)
+    pick, ev = None, "vesicle class inferred from the text - CHECK"
+    for pat, cls in SYSTEM_TYPE_MAP:
+        m = re.search(pat, text, re.I)
+        if m:
+            pick = pick_vocab(sys_vocab, cls)
+            ev = sentence_around(text, m) + "  [class read as " + cls + " - CHECK]"
+            break
+    if pick is None:
+        pick = pick_vocab(sys_vocab, "LUV")
     if pick:
-        prep["System_type"] = Found(pick, "vesicle class inferred from the text - CHECK")
+        prep["System_type"] = Found(pick, ev)
 
+    fvocab = schema["vocab"].get("formation_method", [])
     for pat, val in FORMATION_MAP:
         if re.search(pat, text, re.I):
-            prep["Formation_method"] = Found(val, first(text, pat).evidence)
+            if val in fvocab:
+                prep["Formation_method"] = Found(val, first(text, pat).evidence)
+            else:
+                prep["_formation_rejected"] = Found(
+                    "", f"the text points to {val!r}, which is not in this datasheet's "
+                        f"formation_method list; choose the method by hand - CHECK")
             break
 
     f = first(text, r"(\d{2,4})\s*[- ]?nm\s+(?:pore[- ]size\s+)?(?:polycarbonate\s+)?(?:filter|membrane)", 0)
@@ -540,11 +762,15 @@ def extract_scrd3(text: str, schema: dict) -> Tuple[Dict[str, Found], List[Dict[
     if f:
         prep["Storage_conditions"] = Found(" ".join(f.value.split()), f.evidence)
 
-    # lipid composition: names from the datasheet's own vocabulary
+    # Lipid composition. Component names come from the datasheet's own vocabulary and
+    # the source type from its defaults table, because the sheet now derives the lipid
+    # source and the headgroup ratio from that column rather than from the name.
     lipids: List[dict] = []
+    lipid_cols = [f["key"] for f in schema.get("lipid_fields", [])]
     vocab = schema["vocab"].get("lipid", [])
     src_default = schema.get("lipid_source_default", {})
     vendor = first(text, r"(Avanti Polar Lipids[^,.;()]{0,40}|Sigma-?Aldrich[^,.;()]{0,25})", 1)
+    any_percent = False
     for name in sorted(vocab, key=len, reverse=True):
         if name in ("other",):
             continue
@@ -557,17 +783,29 @@ def extract_scrd3(text: str, schema: dict) -> Tuple[Dict[str, Found], List[Dict[
         else:
             mol = (m.group(1) or m.group(2)) if m else ""
         if m:
-            lipids.append({
-                "name": name,
-                "src": src_default.get(name, "other"),
-                "mol": mol,
-                "vendor": vendor.value if vendor else "",
-                "purity": "",
-                "conc": "",
-                "unit": "",
-            })
+            any_percent = any_percent or bool(mol)
+            row = {"name": name,
+                   "src": src_default.get(name, "other"),
+                   "mol": mol,
+                   "vendor": vendor.value if vendor else "",
+                   "purity": "",
+                   "conc": "",
+                   "unit": ""}
+            # follow the datasheet's column list, so an added column arrives empty
+            # rather than missing, and a removed one is not written at all
+            lipids.append({k: row.get(k, "") for k in lipid_cols} if lipid_cols else row)
     if len(lipids) > 8:          # a review-like text mentioning everything: do not guess
         lipids = []
+        any_percent = False
+    # The share column is only meaningful once the basis is stated, and mol% of total
+    # lipid is what methods sections almost always quote.
+    if any_percent:
+        basis_vocab = schema["vocab"].get("composition_basis", [])
+        basis = next((b for b in basis_vocab if b.lower().startswith("mol%")), None)
+        if basis:
+            prep["Composition_basis"] = Found(
+                basis, "the shares were read as mol% because the text writes 'mol%' or '%' "
+                       "next to the component - CHECK against the paper")
 
     common = extract_common(text)
     meas: List[Dict[str, Found]] = []
@@ -605,8 +843,8 @@ def extract_scrd3(text: str, schema: dict) -> Tuple[Dict[str, Found], List[Dict[
     return prep, meas, lipids
 
 
-# ---- SCRD 2 ----------------------------------------------------------------
-def extract_scrd2(text: str, schema: dict) -> Tuple[Dict[str, Found], Dict[str, Found], Dict[str, Found], Dict[str, Found]]:
+# ---- genetic material and cell-free expression -----------------------------
+def extract_genetic(text: str, schema: dict) -> Tuple[Dict[str, Found], Dict[str, Found], Dict[str, Found], Dict[str, Found]]:
     sysb: Dict[str, Found] = {}
     kit = first(text, r"(PURE ?frex ?[\d.]*|PURExpress|myTXTL|TXTL [\w.]+)", 1)
     if kit:
@@ -640,6 +878,13 @@ def extract_scrd2(text: str, schema: dict) -> Tuple[Dict[str, Found], Dict[str, 
                                                    "3-PGA mentioned")
     if re.search(r"T7 (RNA )?polymerase", text, re.I):
         sysb["Transcription_mode"] = Found("added T7 RNA polymerase", "T7 polymerase mentioned")
+    m = re.search(r"\((GeneFrontier|NEB|New England Biolabs|Promega|Arbor Biosciences|Daicel|"
+                  r"Cosmo Bio|Creative Biolabs)[^)]{0,30}\)", text, re.I)
+    if m:
+        sysb["Vendor"] = Found(m.group(1), sentence_around(text, m))
+    m = re.search(r"\blot(?:\s*(?:no\.?|number|#))?\s*[:#]?\s*([A-Z0-9][A-Z0-9-]{3,})", text, re.I)
+    if m:
+        sysb["Lot_or_batch_ID"] = Found(m.group(1), sentence_around(text, m))
 
     tpl: Dict[str, Found] = {"Template_ID": Found("T1", "assigned by the script")}
     if re.search(r"linear (template|dsDNA)|PCR product", text, re.I):
@@ -652,9 +897,23 @@ def extract_scrd2(text: str, schema: dict) -> Tuple[Dict[str, Found], Dict[str, 
     f = first(text, r"(Addgene[ #]*\d+|GenBank [A-Z]{1,2}\d{5,8})", 1)
     if f:
         tpl["Sequence_identifier"] = f
-    f = first(text, rf"({NUM})\s*(nM|ng\s*(?:/|µ?L\^?-?1|µL\^?-?1)?)\s*(?:of\s*)?(?:plasmid|template|DNA)", 0)
-    if f:
-        tpl["_final_concentration"] = f
+    m = re.search(r"(?:encoding|encodes|upstream of|expression of)\s+((?:sf|de|e|m)?GFP|mCherry|"
+                  r"mRFP|YFP|Venus|Citrine|CFP|mTurquoise|NanoLuc|luciferase|LacZ|"
+                  r"beta-?galactosidase)\b", text, re.I)
+    if m:
+        tpl["Encoded_product"] = Found(m.group(1), sentence_around(text, m))
+    m = re.search(r"\b(T7 g10 leader|g10-?L|epsilon enhancer|strong (?:synthetic )?RBS|"
+                  r"Shine-?Dalgarno[^.;]{0,30}|UTR[^.;]{0,25})", text, re.I)
+    if m:
+        tpl["UTR5_and_RBS"] = Found(" ".join(m.group(1).split()), sentence_around(text, m))
+    CONC = r"(?:nM|µM|uM|ng\s*(?:/|\s)\s*[µu]?L|µg\s*(?:/|\s)\s*mL|ug\s*(?:/|\s)\s*mL)"
+    for pat in (rf"({NUM}\s*{CONC})\s*(?:final\s*)?(?:of\s*)?(?:plasmid|template|DNA)",
+                rf"(?:plasmid|template|DNA)[^.]{{0,40}}?at\s+({NUM}\s*{CONC})",
+                rf"({NUM}\s*{CONC})\s*final concentration"):
+        f = first(text, pat, 1)
+        if f:
+            tpl["_final_concentration"] = Found(" ".join(f.value.split()), f.evidence)
+            break
 
     cond: Dict[str, Found] = {"Condition_ID": Found("C1", "assigned by the script")}
     common = extract_common(text)
@@ -672,16 +931,71 @@ def extract_scrd2(text: str, schema: dict) -> Tuple[Dict[str, Found], Dict[str, 
     f = first(text, rf"(?:potassium glutamate|K-?glutamate|KCl)[^.;]{{0,25}}?({NUM}\s*mM)", 0)
     if f:
         cond["Potassium"] = Found(" ".join(f.value.split()), f.evidence)
+    for pat, fmt in [(r"\b(\d{2,4})-?well", "microplate"),
+                     (r"water-?in-?oil droplet|emulsion droplet", "water-in-oil droplet"),
+                     (r"inside (?:the )?(?:vesicl|liposom|GUV)|encapsulated in (?:vesicl|liposom|GUV)",
+                      "vesicle or compartment"),
+                     (r"microfluidic chamber", "microfluidic chamber"),
+                     (r"dialysis|continuous[- ]exchange|CECF", "dialysis or continuous exchange"),
+                     (r"\btube\b|Eppendorf|PCR tube", "tube")]:
+        m = re.search(pat, text, re.I)
+        if m:
+            cond["Reaction_format"] = Found(fmt, sentence_around(text, m))
+            if fmt == "microplate":
+                plate = f"{m.group(1)}-well"
+                if plate in schema["vocab"].get("plate_format", []):
+                    cond["Plate_format"] = Found(plate, sentence_around(text, m))
+            break
+    m = re.search(rf"(?:for|over|after)\s+({NUM})\s*(h|hours?|min|minutes?)\b", text, re.I)
+    if m:
+        cond["Incubation_and_reading"] = Found(
+            f"{m.group(1)} {m.group(2)}", sentence_around(text, m)
+            + "  [the reading interval is not covered by this phrase - CHECK]")
+
+    meas: Dict[str, Found] = {}
+    for pat, rep in [(r"\bsfGFP\b|\bdeGFP\b|\beGFP\b|\bGFP\b", "GFP / sfGFP"),
+                     (r"\bmCherry\b|\bmRFP\b", "mRFP / mCherry"),
+                     (r"\bYFP\b|\bVenus\b|\bCitrine\b", "YFP / Venus / Citrine"),
+                     (r"\bCFP\b|mTurquoise", "CFP / mTurquoise"),
+                     (r"NanoLuc", "NanoLuc"),
+                     (r"firefly luciferase|\bFluc\b", "firefly luciferase (Fluc)"),
+                     (r"beta-?galactosidase|\bLacZ\b", "beta-galactosidase (LacZ)")]:
+        m = re.search(pat, text, re.I)
+        if m:
+            meas["Target_molecule"] = Found(rep, sentence_around(text, m))
+            break
+    for pat, mode in [(r"in-?gel fluorescence|SDS[-/ ]?PAGE|immunoblot|western|LC-?MS",
+                       "Protein quantification (gel, blot or MS)"),
+                      (r"luminescen|luciferase assay", "Luminescence assay"),
+                      (r"RT-?qPCR|RNA sequencing|Broccoli|Spinach aptamer", "RNA quantification"),
+                      (r"fluorescen\w+ (?:was )?(?:read|measured|monitored)|plate reader|"
+                       r"excitation[^.]{0,30}emission", "Fluorescence measurement")]:
+        m = re.search(pat, text, re.I)
+        if m:
+            meas["Detection_method"] = Found(mode, sentence_around(text, m))
+            break
+    m = re.search(r"(?:excitation|ex\.?)\s*(?:at\s*)?(\d{3})\s*nm[^.]{0,40}?"
+                  r"(?:emission|em\.?)\s*(?:at\s*)?(\d{3})\s*nm", text, re.I)
+    if m:
+        meas["Excitation_and_emission"] = Found(f"{m.group(1)} nm / {m.group(2)} nm",
+                                                sentence_around(text, m))
 
     out: Dict[str, Found] = {}
-    f = first(text, rf"(?:yield|produced|synthesi[sz]ed)[^.]{{0,60}}?({NUM})\s*(mg\s*/?\s*mL|µg\s*/?\s*mL|µM|nM)", 0)
-    if f:
-        m = re.search(rf"({NUM})\s*(mg\s*/?\s*mL|µg\s*/?\s*mL|µM|nM)", f.value)
-        out["Value"] = Found(m.group(1), f.evidence)
-        unit = m.group(2).replace("/", " ").replace("  ", " ").strip()
-        unit = {"mg mL": "mg mL^-1", "µg mL": "µg mL^-1"}.get(unit, unit)
-        out["Unit"] = Found(unit, f.evidence)
-    return sysb, tpl, cond, out
+    YUNIT = (r"(?:mg\s*(?:/|\s)\s*mL|µg\s*(?:/|\s)\s*mL|ug\s*(?:/|\s)\s*mL|"
+             r"µM|uM|nM|µg\s*(?:/|\s)\s*µ?L)")
+    m = re.search(rf"(?:yield|produced|synthesi[sz]ed|reached|expressed)[^.]{{0,70}}?"
+                  rf"({NUM})\s*({YUNIT})", text, re.I)
+    if m:
+        ev = sentence_around(text, m)
+        out["Value"] = Found(m.group(1), ev)
+        # canon_unit does the uM -> µM and the solidus-to-exponent conversion
+        out["Unit"] = Found(canon_unit(m.group(2)), ev)
+        # A mass or molar amount per volume of reaction is a yield; a molar
+        # concentration of the product is the endpoint concentration.
+        per_vol = bool(re.search(r"(?:mg|µg|ug)", m.group(2), re.I))
+        out["_name"] = Found("protein yield per volume" if per_vol
+                             else "endpoint protein concentration", ev)
+    return sysb, tpl, cond, meas, out
 
 
 
@@ -746,13 +1060,19 @@ def resolve_unit(raw: str, vocab: List[str]) -> Tuple[str, str, str]:
     return "", "", f"unit {raw!r} is not in this datasheet's list and 'other' is not allowed; left empty"
 
 
-def unit_allowed_for(schema: dict, field: str, scope: dict) -> Optional[List[str]]:
-    """The datasheets narrow the unit list by parameter (a Km cannot be in s^-1).
-    Read that rule straight out of the schema's own 'filters' block."""
+def filter_allowed(schema: dict, field: str, scope: dict) -> Optional[List[str]]:
+    """The datasheets narrow one drop-down by the value of another: units by parameter
+    (a Km cannot be in s^-1), formation methods by vesicle class, calibrations by
+    detection method. Read that rule straight out of the schema's own 'filters' block,
+    so a new or changed rule is honoured without touching this code."""
     for flt in schema.get("filters", []) or []:
         if flt.get("field") == field:
             return (flt.get("map") or {}).get(scope.get(flt.get("on"), ""), None)
     return None
+
+
+# kept under the old name so existing callers and any local patches keep working
+unit_allowed_for = filter_allowed
 
 
 def fix_units(block: Iterable[dict], scope: dict, schema: dict, prov: dict, where: str) -> None:
@@ -766,12 +1086,22 @@ def fix_units(block: Iterable[dict], scope: dict, schema: dict, prov: dict, wher
             continue
         raw = scope.get(f["key"], "")
         if not raw:
+            # Some parameters admit exactly one unit - a PDI is dimensionless, a
+            # unilamellar fraction is a percentage. Where the datasheet's own filter
+            # leaves no choice, there is nothing to guess, so fill it in.
+            only = filter_allowed(schema, f["key"], scope)
+            if only and len(only) == 1:
+                scope[f["key"]] = only[0]
+                prov[f"{where}.{f['key']}"] = {
+                    "value": only[0], "how": "only-option",
+                    "evidence": f"this datasheet allows only {only[0]!r} for "
+                                f"{scope.get('Parameter', 'this parameter')!r}"}
             continue
         value, specify, note = resolve_unit(raw, schema["vocab"].get(voc, []))
         scope[f["key"]] = value
         if specify:
             scope[f["key"] + "_other"] = specify
-        allowed = unit_allowed_for(schema, f["key"], scope)
+        allowed = filter_allowed(schema, f["key"], scope)
         if value and allowed and value not in allowed and value != "other":
             note += (f"  WARNING: {value!r} is not an expected unit for "
                      f"{scope.get('Parameter', 'this parameter')!r} "
@@ -816,25 +1146,26 @@ def sanitise(block: Iterable[dict], scope: dict, vocab: dict, prov: dict, where:
                             f"'{voc}' of this datasheet version; left empty"}
 
 
-def uid_for(paper: Paper, scrd: int) -> str:
+def uid_for(paper: Paper) -> str:
     stem = re.sub(r"\W+", "", paper.first_author_surname)[:18] or "Unknown"
     yr = paper.year or _dt.date.today().strftime("%Y")
     return f"{stem}{yr}-{_dt.date.today().isoformat()}"
 
 
-def build_draft(scrd: int, schema: dict, paper: Paper, found: Any) -> Tuple[dict, dict]:
+def build_draft(sheet: Sheet, paper: Paper, found: Any) -> Tuple[dict, dict]:
+    schema = sheet.schema
     prov: Dict[str, Any] = {}
     src = (f"{paper.title or 'untitled'}. "
            f"{paper.journal + ' ' if paper.journal else ''}{paper.year}. "
            f"doi:{paper.doi or 'n/a'}. Full text: {paper.source or 'not retrieved'}. "
            f"Draft generated automatically by scrd_autofill.py on "
-           f"{_dt.date.today().isoformat()}; every value must be checked against the "
-           f"paper before use. Empty fields were not found in the text.")
+           f"{_dt.date.today().isoformat()} against {sheet.label}; every value must be "
+           f"checked against the paper before use. Empty fields were not found in the text.")
 
-    if scrd == 1:
+    if sheet.key == "protein":
         enz_found, meas_found = found
         enz = blank(schema["enzyme"])
-        enz["Unique_identifier"] = uid_for(paper, 1)
+        enz["Unique_identifier"] = uid_for(paper)
         enz["Protein_name"] = paper.title[:80] if paper.title else ""
         apply(enz, enz_found, prov, "enzyme")
         sanitise(schema["enzyme"], enz, schema["vocab"], prov, "enzyme")
@@ -849,10 +1180,10 @@ def build_draft(scrd: int, schema: dict, paper: Paper, found: Any) -> Tuple[dict
             meas = [blank(schema["measurement"])]
         return {"_source": src, "enzyme": enz, "measurements": meas}, prov
 
-    if scrd == 3:
+    if sheet.key == "vesicle":
         prep_found, meas_found, lipids = found
         prep = blank(schema["prep"])
-        prep["Preparation_name"] = uid_for(paper, 3)
+        prep["Preparation_name"] = uid_for(paper)
         apply(prep, prep_found, prov, "prep")
         fix_units(schema["prep"], prep, schema, prov, "prep")
         sanitise(schema["prep"], prep, schema["vocab"], prov, "prep")
@@ -865,9 +1196,37 @@ def build_draft(scrd: int, schema: dict, paper: Paper, found: Any) -> Tuple[dict
         prep["Lipid_composition"] = lipids
         if lipids:
             prov["prep.Lipid_composition"] = {
-                "value": ", ".join(f"{l['name']} {l['mol'] or '?'} mol%" for l in lipids),
+                "value": ", ".join(f"{l['name']} {l.get('mol') or '?'}" for l in lipids),
                 "how": "regex", "evidence": "lipid names matched against the datasheet vocabulary; "
-                                            "mol% only where it stood next to the name"}
+                                            "the share only where it stood next to the name. The "
+                                            "vendor and concentration columns are required and are "
+                                            "left for manual entry."}
+        # Under a percentage basis the shares have to add up. They will not when a
+        # methods section describes several preparations and the components of all of
+        # them land in one table, which is the commonest way this extraction goes wrong.
+        basis = prep.get("Composition_basis", "")
+        if "%" in basis and lipids:
+            try:
+                total = sum(float(l["mol"]) for l in lipids if l.get("mol"))
+            except ValueError:
+                total = None
+            if total is not None and abs(total - 100.0) > 1.0:
+                prov["prep.Lipid_composition.total"] = {
+                    "value": f"{total:g}", "how": "consistency-check",
+                    "evidence": f"the shares add up to {total:g}, not 100, under the basis "
+                                f"{basis!r}. Usually this means the text describes more than one "
+                                f"lipid mixture and they have been merged into one table: split "
+                                f"them into separate datasheets - CHECK"}
+        # The datasheet narrows the formation methods by vesicle class; an inconsistent
+        # pair loads but cannot be chosen in the form, so it is worth saying so here.
+        allowed_fm = filter_allowed(schema, "Formation_method", prep)
+        fm = prep.get("Formation_method", "")
+        if fm and allowed_fm and fm not in allowed_fm:
+            prov["prep.Formation_method.consistency"] = {
+                "value": fm, "how": "consistency-check",
+                "evidence": f"{fm!r} is not among the methods this datasheet offers for "
+                            f"{prep.get('System_type')!r} ({allowed_fm}); one of the two was read "
+                            f"wrongly - CHECK"}
         meas = []
         for mf in meas_found:
             rec = blank(schema["measurement"])
@@ -877,9 +1236,9 @@ def build_draft(scrd: int, schema: dict, paper: Paper, found: Any) -> Tuple[dict
             meas.append(rec)
         return {"_source": src, "prep": prep, "measurements": meas}, prov
 
-    sysb_found, tpl_found, cond_found, out_found = found
+    sysb_found, tpl_found, cond_found, meas_found, out_found = found
     sysb = blank(schema["system"])
-    sysb["Unique_identifier"] = uid_for(paper, 2)
+    sysb["Unique_identifier"] = uid_for(paper)
     apply(sysb, sysb_found, prov, "system")
     sanitise(schema["system"], sysb, schema["vocab"], prov, "system")
     tpl = blank(schema["template"])
@@ -890,6 +1249,8 @@ def build_draft(scrd: int, schema: dict, paper: Paper, found: Any) -> Tuple[dict
     apply(cond, cond_found, prov, "condition")
     sanitise(schema["condition"], cond, schema["vocab"], prov, "condition")
     meas = blank(schema["measurement"])
+    apply(meas, meas_found, prov, "measurement")
+    sanitise(schema["measurement"], meas, schema["vocab"], prov, "measurement")
     meas["Template_used"] = tpl.get("Template_ID", "T1")
     meas["Condition_set_used"] = cond.get("Condition_ID", "C1")
     if "_final_concentration" in tpl_found:
@@ -897,21 +1258,41 @@ def build_draft(scrd: int, schema: dict, paper: Paper, found: Any) -> Tuple[dict
         prov["measurement.Template_final_concentration"] = {
             "value": tpl_found["_final_concentration"].value, "how": "regex",
             "evidence": tpl_found["_final_concentration"].evidence}
-    meas["_cat"] = "Expression output"
+    # Calibration is required and is itself filtered by the detection method, so the
+    # honest default is the one that says no calibration was reported.
+    allowed_cal = filter_allowed(schema, "Calibration", meas)
+    if not meas.get("Calibration"):
+        cal = next((c for c in (allowed_cal or schema["vocab"].get("calibration", []))
+                    if c.startswith("no calibration")), "")
+        if cal:
+            meas["Calibration"] = cal
+            prov["measurement.Calibration"] = {
+                "value": cal, "how": "default",
+                "evidence": "no standard curve or calibrant was found in the text; set to the "
+                            "'no calibration' option rather than left blank - CHECK"}
+
+    # Which output row a value belongs in is named by the datasheet's output_groups.
+    cat = ""
+    out_name = out_found.get("_name").value if out_found.get("_name") else ""
+    for g in schema.get("output_groups", []):
+        if any(i["name"] == out_name for i in g["items"]):
+            cat = g["category"]
+            break
+    meas["_cat"] = cat or (schema.get("output_groups") or [{}])[0].get("category", "")
     outputs = {}
-    if out_found.get("Value"):
+    if out_found.get("Value") and out_name:
         row = {f["key"]: "" for f in schema["output_row"]}
         row["Value"] = out_found["Value"].value
-        row["Unit"] = out_found["Unit"].value if "Unit" in out_found else ""
-        allowed = schema["output_units"].get("protein yield per volume", [])
-        value, _spec, note = resolve_unit(row["Unit"], allowed)
+        allowed = schema["output_units"].get(out_name, [])
+        value, _spec, note = resolve_unit(
+            out_found["Unit"].value if "Unit" in out_found else "", allowed)
         row["Unit"] = value if value in allowed else ""
-        prov["measurement.outputs.protein yield per volume.Unit"] = {
+        prov[f"measurement.outputs.{out_name}.Unit"] = {
             "value": row["Unit"], "how": "unit-normalised",
             "evidence": note + ("" if row["Unit"] else
                                 f"  not one of the units this output accepts ({allowed}); left empty")}
-        outputs["protein yield per volume"] = row
-        prov["measurement.outputs.protein yield per volume"] = {
+        outputs[out_name] = row
+        prov[f"measurement.outputs.{out_name}"] = {
             "value": row["Value"] + " " + row["Unit"], "how": "regex",
             "evidence": out_found["Value"].evidence}
     meas["outputs"] = outputs
@@ -919,29 +1300,37 @@ def build_draft(scrd: int, schema: dict, paper: Paper, found: Any) -> Tuple[dict
              "conditions": [cond], "measurements": [meas]}, prov)
 
 
-def sheet_id(scrd: int, draft: dict) -> str:
-    """The identifier other datasheets refer to, with its SCRD prefix."""
-    if scrd == 1:
-        raw = draft["enzyme"].get("Unique_identifier", "")
-    elif scrd == 2:
-        raw = draft["system"].get("Unique_identifier", "")
-    else:
-        raw = draft["prep"].get("Preparation_name", "")
-    return f"SCRD{scrd}-{raw}" if raw else ""
+ID_FIELD = {"protein": ("enzyme", "Unique_identifier"),
+            "genetic": ("system", "Unique_identifier"),
+            "vesicle": ("prep", "Preparation_name")}
 
 
-def cross_link(produced: List[Tuple[int, dict, dict, str]]) -> None:
+def sheet_scope(sheet: Sheet, draft: dict) -> dict:
+    """The top block of a draft - the one that carries the identifier."""
+    return draft[ID_FIELD[sheet.key][0]]
+
+
+def sheet_id(sheet: Sheet, draft: dict) -> str:
+    """The identifier other datasheets refer to, with this sheet's own SCRD prefix."""
+    block, key = ID_FIELD[sheet.key]
+    raw = draft[block].get(key, "")
+    return f"{sheet.prefix}{raw}" if raw else ""
+
+
+def cross_link(produced: List[Tuple[Sheet, dict, dict, str]]) -> None:
     """One article often feeds several datasheets - a cell-free reaction run inside
-    vesicles is an SCRD 2 and an SCRD 3. They are written as separate sheets and
-    pointed at each other through Related_datasheets, which is what that field is for."""
+    vesicles is a cell-free sheet and a vesicle sheet. They are written separately and
+    pointed at each other through Related_datasheets, which is what that field is for.
+    The prefixes come from the numbers printed on the sheets, so a renumbering follows
+    automatically."""
     if len(produced) < 2:
         return
-    ids = {scrd: sheet_id(scrd, draft) for scrd, draft, _, _ in produced}
-    for scrd, draft, prov, _ in produced:
-        others = [v for k, v in ids.items() if k != scrd and v]
+    ids = {sh.key: sheet_id(sh, draft) for sh, draft, _, _ in produced}
+    for sh, draft, prov, _ in produced:
+        others = [v for k, v in ids.items() if k != sh.key and v]
         if not others:
             continue
-        scope = draft["enzyme"] if scrd == 1 else (draft["system"] if scrd == 2 else draft["prep"])
+        scope = sheet_scope(sh, draft)
         if "Related_datasheets" in scope:
             scope["Related_datasheets"] = "; ".join(others)
             prov["Related_datasheets"] = {
@@ -952,27 +1341,67 @@ def cross_link(produced: List[Tuple[int, dict, dict, str]]) -> None:
 # --------------------------------------------------------------------------
 # 5. validation
 # --------------------------------------------------------------------------
-def visible(f: dict, scope: dict) -> bool:
+def rule_holds(rule: str, scope: dict, schema: dict) -> bool:
+    """Named visibility rules the datasheets define in their own terms.
+
+    'equilibrium' (protein sheet): the equilibrium fields appear for a genuine
+    equilibrium constant - Keq always, and Kd or Ka only when they were measured in a
+    binding format rather than derived from rate constants. The parameter lists come
+    from the schema's equilibrium_rule block, not from this code."""
+    if rule == "equilibrium":
+        er = schema.get("equilibrium_rule") or {}
+        par = scope.get("Parameter", "")
+        if par in (er.get("parameters") or []):
+            return True
+        return (par in (er.get("binding_parameters") or [])
+                and scope.get("Assay_format", "") in (er.get("binding_formats") or []))
+    return False            # an unknown rule hides the field rather than demanding it
+
+
+def visible(f: dict, scope: dict, schema: Optional[dict] = None) -> bool:
+    """Whether a field is shown at all, given what is already filled in.
+
+    A hidden field is not a missing field, so this decides what the warnings count.
+    Conditions come in three shapes: show / hide on another field's value, and
+    show_when, which is either the same shape or a named rule."""
+    schema = schema or {}
     for key, want in (("show", True), ("show_when", True), ("hide", False)):
         c = f.get(key)
         if not c:
             continue
-        hit = (scope.get(c["field"]) or "") in c["equals"]
+        if "rule" in c:
+            hit = rule_holds(c["rule"], scope, schema)
+        elif "field" in c:
+            hit = (scope.get(c["field"]) or "") in (c.get("equals") or [])
+        else:
+            continue        # a condition this version does not understand: do not hide
         if want != hit:
             return False
     return True
 
 
-def check_block(block: Iterable[dict], scope: dict, vocab: dict, label: str,
+def check_block(block: Iterable[dict], scope: dict, schema: dict, label: str,
                 missing: List[str], errors: List[str]) -> Tuple[int, int]:
+    vocab = schema.get("vocab", {})
     req_total = req_filled = 0
+    known = {f["key"] for f in block if "key" in f}
+    for k in scope:
+        if (k in known or k.startswith("_") or k.endswith("_other")
+                or k in ("outputs", "Lipid_composition")):
+            continue
+        errors.append(f"{label}: '{k}' is not a field of this datasheet version")
     for f in block:
-        if "key" not in f or f.get("type") == "derived" or not visible(f, scope):
+        if "key" not in f or f.get("type") == "derived" or not visible(f, scope, schema):
             continue
         val = scope.get(f["key"], "")
         voc = f.get("vocab", "")
-        if f.get("type") == "select" and val and voc in vocab and val not in vocab[voc]:
+        if (f.get("type") == "select" and val and not voc.startswith("_")
+                and voc in vocab and val not in vocab[voc]):
             errors.append(f"{label}: '{f['key']}' = {val!r} is not in vocabulary '{voc}'")
+        if f.get("type") == "multi" and voc in vocab:
+            for x in (scope.get(f["key"]) or []):
+                if x not in vocab[voc]:
+                    errors.append(f"{label}: '{f['key']}' holds {x!r}, not in vocabulary '{voc}'")
         if f.get("req") == "R":
             req_total += 1
             if val:
@@ -982,7 +1411,8 @@ def check_block(block: Iterable[dict], scope: dict, vocab: dict, label: str,
     return req_total, req_filled
 
 
-def validate(scrd: int, schema: dict, draft: dict) -> Tuple[List[str], List[str], Tuple[int, int]]:
+def validate(sheet: Sheet, draft: dict) -> Tuple[List[str], List[str], Tuple[int, int]]:
+    schema = sheet.schema
     missing: List[str] = []
     errors: List[str] = []
     tot = fil = 0
@@ -992,14 +1422,18 @@ def validate(scrd: int, schema: dict, draft: dict) -> Tuple[List[str], List[str]
         nonlocal tot, fil
         tot += t[0]; fil += t[1]
 
-    if scrd == 1:
-        add(check_block(schema["enzyme"], draft["enzyme"], V, "Protein", missing, errors))
+    if sheet.key == "protein":
+        add(check_block(schema["enzyme"], draft["enzyme"], schema, "Protein", missing, errors))
         for i, m in enumerate(draft["measurements"], 1):
-            add(check_block(schema["measurement"], m, V, f"Measurement {i}", missing, errors))
-    elif scrd == 3:
-        add(check_block(schema["prep"], draft["prep"], V, "Preparation", missing, errors))
+            add(check_block(schema["measurement"], m, schema, f"Measurement {i}", missing, errors))
+    elif sheet.key == "vesicle":
+        add(check_block(schema["prep"], draft["prep"], schema, "Preparation", missing, errors))
         lf = {f["key"]: f for f in schema["lipid_fields"]}
         for lip in draft["prep"].get("Lipid_composition", []):
+            for k in lip:
+                if k not in lf:
+                    errors.append(f"Lipid {lip.get('name', '?')}: column {k!r} is not in this "
+                                  f"datasheet's lipid table")
             for k, f in lf.items():
                 if f.get("req") == "R":
                     tot += 1
@@ -1010,22 +1444,30 @@ def validate(scrd: int, schema: dict, draft: dict) -> Tuple[List[str], List[str]
                 if f.get("type") == "select" and lip.get(k) and lip[k] not in V.get(f["vocab"], []):
                     errors.append(f"Lipid {lip.get('name')}: {k} = {lip[k]!r} invalid")
         if not draft["prep"].get("Lipid_composition"):
-            missing.append("Preparation: Membrane lipid composition (no lipids identified)")
+            missing.append("Preparation: Lipid composition (no components identified)")
         for i, m in enumerate(draft["measurements"], 1):
-            add(check_block(schema["measurement"], m, V, f"Measurement {i}", missing, errors))
+            add(check_block(schema["measurement"], m, schema, f"Measurement {i}", missing, errors))
     else:
-        add(check_block(schema["system"], draft["system"], V, "System", missing, errors))
+        add(check_block(schema["system"], draft["system"], schema, "System", missing, errors))
         for t in draft["templates"]:
-            add(check_block(schema["template"], t, V, f"Template {t.get('Template_ID')}", missing, errors))
+            add(check_block(schema["template"], t, schema,
+                            f"Template {t.get('Template_ID')}", missing, errors))
         for c in draft["conditions"]:
-            add(check_block(schema["condition"], c, V, f"Condition {c.get('Condition_ID')}", missing, errors))
+            add(check_block(schema["condition"], c, schema,
+                            f"Condition {c.get('Condition_ID')}", missing, errors))
         for m in draft["measurements"]:
-            add(check_block(schema["measurement"], m, V, "Measurement", missing, errors))
+            add(check_block(schema["measurement"], m, schema, "Measurement", missing, errors))
+            if not (m.get("outputs") or {}):
+                missing.append("Measurement: at least one output value")
             for name, row in (m.get("outputs") or {}).items():
                 units = schema["output_units"].get(name, [])
+                if name not in schema["output_units"]:
+                    errors.append(f"Output '{name}' is not an output this datasheet defines")
                 if row.get("Unit") and row["Unit"] not in units:
                     errors.append(f"Output '{name}': unit {row['Unit']!r} not in {units}")
                 for f in schema["output_row"]:
+                    if "key" not in f or not visible(f, dict(row, _out=name), schema):
+                        continue
                     if f.get("req") == "R":
                         tot += 1
                         if row.get(f["key"]):
@@ -1062,7 +1504,8 @@ TEXT:
 """
 
 
-def llm_fill(scrd: int, schema: dict, draft: dict, text: str, prov: dict, model: str) -> int:
+def llm_fill(sheet: Sheet, draft: dict, text: str, prov: dict, model: str) -> int:
+    schema = sheet.schema
     try:
         import anthropic
     except ImportError:
@@ -1072,16 +1515,21 @@ def llm_fill(scrd: int, schema: dict, draft: dict, text: str, prov: dict, model:
         print("   !  --llm needs ANTHROPIC_API_KEY in the environment", file=sys.stderr)
         return 0
 
-    blocks = {1: [("enzyme", schema["enzyme"], draft["enzyme"])],
-              3: [("prep", schema["prep"], draft["prep"])],
-              2: [("system", schema["system"], draft["system"]),
-                  ("condition", schema["condition"], draft["conditions"][0])]}[scrd]
+    if sheet.key == "protein":
+        blocks = [("enzyme", schema["enzyme"], draft["enzyme"]),
+                  ("measurement", schema["measurement"], draft["measurements"][0])]
+    elif sheet.key == "vesicle":
+        blocks = [("prep", schema["prep"], draft["prep"])]
+    else:
+        blocks = [("system", schema["system"], draft["system"]),
+                  ("template", schema["template"], draft["templates"][0]),
+                  ("condition", schema["condition"], draft["conditions"][0])]
     spec, targets = {}, {}
     for bname, block, scope in blocks:
         for f in block:
-            if "key" not in f or f.get("type") in ("derived", "lipids", "multi"):
+            if "key" not in f or f.get("type") in ("derived", "lipids", "multi", "sequence"):
                 continue
-            if scope.get(f["key"]) or not visible(f, scope):
+            if scope.get(f["key"]) or not visible(f, scope, schema):
                 continue
             name = f"{bname}.{f['key']}"
             entry = {"question": f.get("help") or f.get("display") or f["key"]}
@@ -1137,7 +1585,13 @@ def main(argv=None) -> int:
     ap.add_argument("doi", nargs="?", help="DOI, e.g. 10.1111/febs.15337")
     ap.add_argument("--pdf", help="local PDF to read instead of (or alongside) the DOI")
     ap.add_argument("--text", help="local plain-text file (e.g. the methods section)")
-    ap.add_argument("--scrd", type=int, choices=[1, 2, 3], help="force a datasheet instead of detecting it")
+    ap.add_argument("--scrd", type=int, choices=[1, 2, 3],
+                    help="force one datasheet by the number printed on it")
+    ap.add_argument("--sheet", choices=list(SHEET_KEYS),
+                    help="force one datasheet by what it covers, independent of its number "
+                         "(genetic / protein / vesicle)")
+    ap.add_argument("--list-sheets", action="store_true",
+                    help="print the datasheets that were found, with their numbers, and exit")
     ap.add_argument("--primary-only", action="store_true",
                     help="write only the best-fitting datasheet (default: write every datasheet "
                          "that fits, cross-linked to each other)")
@@ -1154,14 +1608,35 @@ def main(argv=None) -> int:
     ap.add_argument("--quiet", action="store_true")
     args = ap.parse_args(argv)
 
+    sheets = discover_sheets(args.schema_dir)
+    if args.list_sheets:
+        print("Datasheets found (identified by content, not by file name):")
+        for key in SHEET_KEYS:
+            sh = sheets[key]
+            print(f"   {sh.label:58s} [{key}]  {os.path.basename(sh.path)}")
+        return 0
+
     if not (args.doi or args.pdf or args.text):
         ap.error("give a DOI, --pdf or --text")
+    if args.scrd and args.sheet:
+        ap.error("use --scrd or --sheet, not both")
 
-    schema_dir = find_schema_dir(args.schema_dir)
     os.makedirs(args.out, exist_ok=True)
     say = (lambda *a: None) if args.quiet else print
 
-    say("1. retrieving")
+    forced: Optional[str] = args.sheet
+    if args.scrd:
+        forced = next((k for k, sh in sheets.items() if sh.number == args.scrd), None)
+        if forced is None:
+            nums = ", ".join(str(sh.number) for sh in sheets.values() if sh.number)
+            ap.error(f"no datasheet numbered {args.scrd} was found (found: {nums}). "
+                     f"Use --list-sheets to see them, or --sheet to choose by subject.")
+
+    say("0. datasheets")
+    for key in SHEET_KEYS:
+        say(f"   {sheets[key].label}")
+
+    say("\n1. retrieving")
     paper = retrieve(args)
     if len(paper.text) < 400:
         sys.stdout.flush()
@@ -1181,18 +1656,18 @@ def main(argv=None) -> int:
 
     say("\n2. classifying")
     v = classify(paper, args.min_score)
-    say(v.explain())
-    if args.scrd:
-        chosen = [args.scrd]
+    say(v.explain(sheets))
+    if forced:
+        chosen = [forced]
     elif args.primary_only:
         chosen = [v.primary]
     else:
         chosen = [v.primary] + v.secondary
-    if not args.scrd and v.scores[v.primary] == 0:
+    if not forced and v.scores[v.primary] == 0:
         sys.stdout.flush()
         print("\n   STOP: the text matches none of the three datasheets.", file=sys.stderr)
         return 2
-    if not args.scrd and v.scores[v.primary] < args.min_score:
+    if not forced and v.scores[v.primary] < args.min_score:
         msg = (f"   !  low confidence: best score {v.scores[v.primary]} is under "
                f"{args.min_score}. Short texts and abstracts score low; a full methods "
                f"section normally scores far higher.")
@@ -1202,52 +1677,51 @@ def main(argv=None) -> int:
         say("\n" + msg)
     if len(chosen) > 1:
         say(f"   this article feeds {len(chosen)} datasheets: "
-            f"{', '.join('SCRD ' + str(c) for c in chosen)}. "
+            f"{', '.join(sheets[c].label for c in chosen)}. "
             f"Each one is written separately and they are cross-linked.")
     elif v.secondary and args.primary_only:
-        say(f"   note: SCRD {', '.join(map(str, v.secondary))} also scores highly but was "
-            f"skipped because of --primary-only.")
+        say(f"   note: {', '.join(sheets[s].label for s in v.secondary)} also scores highly "
+            f"but was skipped because of --primary-only.")
 
     worst = 0
-    produced: List[Tuple[int, dict, dict, str]] = []   # (scrd, draft, prov, base path)
-    for scrd in chosen:
-        schema = load_schema(os.path.join(schema_dir, SCRD_FILES[scrd]))
-        say(f"\n3. extracting for SCRD {scrd} ({SCRD_TITLES[scrd]})")
-        if scrd == 1:
-            found = extract_scrd1(paper.text, paper)
-        elif scrd == 3:
-            found = extract_scrd3(paper.text, schema)
+    produced: List[Tuple[Sheet, dict, dict, str]] = []   # (sheet, draft, prov, base path)
+    for key in chosen:
+        sheet = sheets[key]
+        say(f"\n3. extracting for {sheet.label}")
+        if key == "protein":
+            found = extract_protein(paper.text, paper)
+        elif key == "vesicle":
+            found = extract_vesicle(paper.text, sheet.schema)
         else:
-            found = extract_scrd2(paper.text, schema)
+            found = extract_genetic(paper.text, sheet.schema)
 
-        draft, prov = build_draft(scrd, schema, paper, found)
+        draft, prov = build_draft(sheet, paper, found)
         if args.llm:
-            n = llm_fill(scrd, schema, draft, paper.text, prov, args.model)
+            n = llm_fill(sheet, draft, paper.text, prov, args.model)
             say(f"   LLM pass filled {n} further field(s)")
 
-        missing, errors, (tot, fil) = validate(scrd, schema, draft)
-        pct = 100.0 * fil / tot if tot else 0.0
-
         stem = re.sub(r"\W+", "_", (paper.doi or paper.title or "draft"))[:60].strip("_")
-        base = os.path.join(args.out, f"SCRD{scrd}_{stem}")
-        produced.append((scrd, draft, prov, base))
+        base = os.path.join(args.out, f"{sheet.filestem}_{stem}")
+        produced.append((sheet, draft, prov, base))
 
     cross_link(produced)
-    for scrd, draft, prov, base in produced:
-        schema = load_schema(os.path.join(schema_dir, SCRD_FILES[scrd]))
-        missing, errors, (tot, fil) = validate(scrd, schema, draft)
+    for sheet, draft, prov, base in produced:
+        missing, errors, (tot, fil) = validate(sheet, draft)
         pct = 100.0 * fil / tot if tot else 0.0
         with open(base + "_draft.json", "w", encoding="utf-8") as fh:
             json.dump(draft, fh, indent=2, ensure_ascii=False)
         with open(base + "_provenance.json", "w", encoding="utf-8") as fh:
             json.dump({"doi": paper.doi, "source": paper.source,
+                       "datasheet": {"key": sheet.key, "number": sheet.number,
+                                     "title": sheet.title,
+                                     "file": os.path.basename(sheet.path)},
                        "classifier_scores": v.scores,
-                       "datasheets_generated": [c for c, _, _, _ in produced],
+                       "datasheets_generated": [s.label for s, _, _, _ in produced],
                        "required_fields": {"total": tot, "filled": fil, "percent": round(pct, 1)},
                        "fields": prov, "missing_required": missing,
                        "schema_errors": errors}, fh, indent=2, ensure_ascii=False)
 
-        say(f"\n4. result for SCRD {scrd} ({SCRD_TITLES[scrd]})")
+        say(f"\n4. result for {sheet.label}")
         say(f"   required fields filled : {fil}/{tot}  ({pct:.0f}%)")
         say(f"   draft                  : {base}_draft.json")
         say(f"   provenance             : {base}_provenance.json")

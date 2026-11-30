@@ -1,6 +1,3 @@
-# SCRDs
-This repository contains tools for Synthetic Cell Reporting Datasheets (SCRDs)
-
 # scrd_autofill
 
 Draft a **Synthetic Cell Reporting Datasheet** (SCRD) straight from a DOI or a PDF.
@@ -15,10 +12,24 @@ Values are never invented: each filled field comes with the sentence it was take
 
 - **Python 3.9 or newer.** The core runs on the standard library alone.
 - The three datasheet files, in the same folder as the script (or anywhere, with
-  `--schema-dir`):
-  - `SCRD1_Functional_Proteins.html`
-  - `SCRD2_Nucleic_Acids_and_Cell-Free_Expression.html`
-  - `SCRD3_Vesicles.html`
+  `--schema-dir`). **The file names do not matter** and neither do the SCRD numbers:
+  each sheet is recognised from its own content.
+
+  | | |
+  |---|---|
+  | SCRD 1 | Genetic material and cell-free expression |
+  | SCRD 2 | Protein composition and activity |
+  | SCRD 3 | Vesicle systems |
+
+  Run `--list-sheets` to see what the script found:
+
+  ```
+  $ python scrd_autofill.py --list-sheets
+  Datasheets found (identified by content, not by file name):
+     SCRD 1 (Genetic material and cell-free expression)  [genetic]  SCRD1_Genetic_Material_...html
+     SCRD 2 (Protein composition and activity)           [protein]  SCRD2_Protein_Composition_...html
+     SCRD 3 (Vesicle systems)                            [vesicle]  SCRD3_Vesicle_Systems.html
+  ```
 
 Optional packages, each enabling one feature:
 
@@ -45,6 +56,10 @@ python scrd_autofill.py 10.1038/s41467-022-29272-x --email you@university.edu
 
 # paywalled paper: download the PDF yourself, then
 python scrd_autofill.py 10.1111/febs.15337 --pdf paper.pdf
+
+# force one datasheet, by subject (stable) or by printed number (may change)
+python scrd_autofill.py --pdf paper.pdf --sheet vesicle
+python scrd_autofill.py --pdf paper.pdf --scrd 3
 
 # just a methods section pasted into a text file
 python scrd_autofill.py --text methods.txt --out drafts/
@@ -102,7 +117,9 @@ Terminal output ends with the same warning list:
 | `doi` | DOI of the paper, e.g. `10.1111/febs.15337` |
 | `--pdf FILE` | read a local PDF instead of, or in addition to, the DOI |
 | `--text FILE` | read a local plain-text file |
-| `--scrd {1,2,3}` | force one datasheet instead of detecting it |
+| `--scrd {1,2,3}` | force one datasheet by the number printed on it |
+| `--sheet {genetic,protein,vesicle}` | force one datasheet by what it covers, whatever its number |
+| `--list-sheets` | print the datasheets that were found, with their numbers, and exit |
 | `--primary-only` | write only the best-fitting datasheet (default: write all that fit) |
 | `--out DIR` | output directory (default: current) |
 | `--schema-dir DIR` | where the three SCRD html files live |
@@ -190,9 +207,24 @@ the same draft.
 ## Keeping up with datasheet revisions
 
 The script reads the schema out of the datasheet HTML on every run. Field names,
-requirement levels, vocabularies and unit lists always come from the datasheet version
-you point it at. When the datasheets are updated, replace the HTML files; no change to
-the script is needed.
+requirement levels, vocabularies, unit lists, cross-field rules and conditional
+visibility all come from the datasheet version you point it at. When the datasheets are
+updated, replace the HTML files; no change to the script is needed.
+
+That extends to the numbering. Nothing in the script is keyed on an SCRD number or a
+file name: each sheet is identified by the structure of its schema, and its number and
+title are read back out of the file. The same script works against the current sheets
+and against the older set in which the first two were numbered the other way round, and
+it names its output files after whatever number the sheet carries. Internally the sheets
+are called `genetic`, `protein` and `vesicle`, which is what `--sheet` takes and what
+appears in the provenance file, so a script or pipeline built around it does not break
+when the numbering changes again.
+
+Where a datasheet narrows one drop-down by another — units by parameter, formation
+methods by vesicle class, calibrations by detection method — the script reads that rule
+from the schema and both honours it and checks the draft against it. A value that is
+real but outside the list is entered as `other` with the original wording preserved;
+a value that is simply wrong is reported rather than written.
 
 ---
 
@@ -208,3 +240,7 @@ the script is needed.
 
 Roughly half of all required fields are filled automatically from a full methods
 section. The rest are flagged, not silently skipped — which is the point.
+
+---
+
+
